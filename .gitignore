@@ -1,1 +1,4 @@
 node_modules
+appsettings.Local.json
+.env
+.env.*

@@ -29,7 +29,7 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
 | **SEC-01** | Exposición y Privacidad | Almacenamiento y validación de contraseñas en **Texto Plano** | 🔴 **CRÍTICO** | Vulnerable |
 | **SEC-02** | Gestión de Accesos | Uso de la cuenta de superadministrador `sa` en cadenas de conexión | 🔴 **CRÍTICO** | Vulnerable |
 | **SEC-03** | Auditoría y Monitoreo | **Cero auditorías activas** a nivel de servidor o base de datos | 🔴 **CRÍTICO** | Vulnerable |
-| **SEC-04** | Exposición de Credenciales | Claves JWT y contraseñas SQL hardcodeadas en repositorio git | 🟠 **ALTO** | Vulnerable |
+| **SEC-04** | Exposición de Credenciales | Claves JWT y contraseñas SQL hardcodeadas en repositorio git | 🟠 **ALTO** | ⚠️ Mitigado parcial (secretos en entorno; rotación e historial pendientes) |
 | **SEC-05** | Configuración de Red | Puerto 1433 escuchando en `0.0.0.0` (todas las interfaces de red) | 🟠 **ALTO** | Vulnerable |
 | **SEC-06** | Acceso y Tránsito | Conexiones sin cifrado TLS forzado (`Encrypt=False;TrustServerCertificate=True`) | 🟠 **ALTO** | Vulnerable |
 | **SEC-07** | Privacidad de Datos | Cifrado en reposo ausente (TDE inactivo) en tablas con PII | 🟠 **ALTO** | Vulnerable |
@@ -74,7 +74,7 @@ El control de acceso se resolvió con atributos `[Authorize]` en los controlador
 
 ### Vector 1: Gestión de Accesos y Autenticación
 1. **Uso de la cuenta `sa` por la aplicación (SEC-02):**
-   - **Evidencia:** `appsettings.json`, `appsettings.Development.json` y el fallback en `Program.cs` contienen `User Id=sa;Password=SqlAdminSucre2026!;`.
+   - **Evidencia original:** `appsettings.json`, `appsettings.Development.json` y los fallbacks de `Program.cs` contenían la contraseña `sa` en texto plano. Tras la estabilización, la cadena se lee solo desde `ConnectionStrings__DefaultConnection` (ver §3.3).
    - **Riesgo:** Violación directa del principio de mínimo privilegio (*Least Privilege*). Si la API web es vulnerada o presenta una falla de ejecución de código, el atacante obtiene control total como `sysadmin` sobre el sistema operativo y todas las bases de datos del servidor.
 2. **Cifrado en tránsito deshabilitado (SEC-06):**
    - **Evidencia:** Las cadenas de conexión configuran `Encrypt=False` y `TrustServerCertificate=True`.
@@ -212,7 +212,7 @@ GO
 IF NOT EXISTS (SELECT name FROM sys.sql_logins WHERE name = 'usr_tramites_app')
 BEGIN
     CREATE LOGIN [usr_tramites_app] 
-    WITH PASSWORD = N'App_SecuredPass_Sucre2026!#Strong', 
+    WITH PASSWORD = N'<contraseña-segura-institucional>',
          CHECK_POLICY = ON, 
          CHECK_EXPIRATION = OFF;
 END
@@ -248,14 +248,10 @@ GO
 ---
 
 ### Paso 2: Actualización de Conexión y Forzado de Cifrado TLS
-Modificar `appsettings.json` o definir mediante variables de entorno del sistema operativo:
+Definir la cadena mediante la variable de entorno `ConnectionStrings__DefaultConnection` (el proyecto ya no lee secretos desde `appsettings.json`):
 
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=usr_tramites_app;Password=App_SecuredPass_Sucre2026!#Strong;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
-  }
-}
+```bash
+export ConnectionStrings__DefaultConnection='Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=usr_tramites_app;Password=<contraseña-segura-institucional>;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;'
 ```
 
 ---
@@ -364,6 +360,13 @@ npx playwright test --reporter=list                                             
 - **Alcance por oficina corregido:** `usp_Tramites_BusquedaAvanzada` mezclaba `ubicacion_actual_id` con `ubicacion_org_id`, por lo que un funcionario de la oficina 1 veía trámites ya derivados a la oficina 6 (`Expected: 1`, `Received: 6`). Según §5.3 de los requerimientos se mantuvo **solo la ubicación actual**. Se corrigió la migración `039` para instalaciones nuevas y se añadió `049_fix_busqueda_avanzada_ubicacion_actual.sql` para la base existente (el runner no reejecuta migraciones ya aplicadas). El caso 5 de `sprint5_busqueda_proceso_estado.spec.js` pasa y la suite completa quedó en **40/40**.
 - **Sanitización de excepciones:** las respuestas de error ya no exponen mensajes SQL internos salvo los `THROW` de reglas de negocio (50000–50059), que se conservan para el circuito CMS. El detalle técnico queda únicamente en los logs del servidor.
 
+### 3.3 Externalización de secretos (SEC-04)
+
+- `appsettings.json` y `appsettings.Development.json` ya no contienen la cadena de conexión ni la clave JWT. Se eliminaron los fallbacks hardcodeados de `Program.cs`, `AuthService.cs`, `DatabaseManager.cs` y `StoredProcedureService.cs`; la contraseña `sa` también se quitó de `docker-compose.yml`, el script de seed, el README y la pantalla de estado del frontend.
+- La API exige `ConnectionStrings__DefaultConnection` y `Jwt__Key`. `SecretosRequeridos` centraliza la validación y se usa también para firmar el JWT, de modo que emisión y validación comparten la misma clave. Si falta alguna variable, el arranque falla con un mensaje que nombra la variable (incluso para `migrate:*` y `db:*`).
+- El caso E2E 9 lee `Jwt__Key` desde el entorno en lugar de una constante en el spec.
+- **Pendiente:** rotar las credenciales y limpiar el historial de git; los valores actuales se movieron sin rotar para no romper la base ni las sesiones. La cuenta `sa` sigue en uso (SEC-02).
+
 ---
 
 ## 4. Checklist para el Despliegue en Servidores de Producción
@@ -373,7 +376,7 @@ Para completar el endurecimiento en los servidores finales de la institución, s
 1. [ ] **Directorio Activo Institucional:** Si el servidor de BD pertenece al dominio del Concejo Municipal de Sucre, migrar la autenticación de la API a **Windows Authentication (Kerberos)** para prescindir de contraseñas en archivos JSON.
 2. [ ] **Certificado SSL/TLS Oficial:** Instalar un certificado firmado por la CA institucional en SQL Server Configuration Manager y activar la directiva `Force Encryption = Yes`.
 3. [ ] **Segmentación de Red y Firewall:** Configurar Windows Defender Firewall para que el puerto TCP 1433 admita paquetes entrantes **únicamente** desde la IP estática del servidor de aplicaciones backend.
-4. [ ] **Variables de Entorno para Secretos:** Extraer la clave JWT y las contraseñas de `appsettings.json` hacia variables de entorno seguras del sistema operativo o Azure Key Vault / HashiCorp Vault.
+4. [X] **Variables de Entorno para Secretos:** la clave JWT y la cadena de conexión se leen solo desde `Jwt__Key` y `ConnectionStrings__DefaultConnection` (ver §3.3). Sigue pendiente la rotación de credenciales / uso de Azure Key Vault o HashiCorp Vault.
 5. [ ] **Protección de Backups:** Programar el respaldo de base de datos con compresión y clave de cifrado mediante `BACKUP DATABASE ... WITH ENCRYPTION`.
 6. [ ] **Hash de contraseñas y política de accesos (SEC-01 / SEC-17):** Aplicar BCrypt, forzar cambio de contraseñas seed y activar rate limiting/bloqueo de cuentas.
 7. [ ] **Descarga controlada de PDF (SEC-14):** Sustituir las rutas anónimas por enlaces firmados de corta duración o validar permisos por trámite antes de entrega.

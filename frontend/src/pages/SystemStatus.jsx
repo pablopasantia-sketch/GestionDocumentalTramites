@@ -207,7 +207,7 @@ export default function SystemStatus() {
           <div style={{ color: '#68D391', marginBottom: '10px' }}>docker compose up -d</div>
 
           <div style={{ color: '#A0AEC0', marginBottom: '4px' }}># 2. Verificar tablas de DB_TRAMITES_EXTERNOS en el contenedor:</div>
-          <div style={{ color: '#68D391', marginBottom: '10px' }}>docker exec gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SqlAdminSucre2026!' -C -Q "USE DB_TRAMITES_EXTERNOS; SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES;"</div>
+          <div style={{ color: '#68D391', marginBottom: '10px' }}>docker exec gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "USE DB_TRAMITES_EXTERNOS; SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES;"</div>
 
           <div style={{ color: '#A0AEC0', marginBottom: '4px' }}># 3. Iniciar el backend .NET 8:</div>
           <div style={{ color: '#68D391' }}>cd backend-dotnet/GestionDocumental.Api && dotnet run --launch-profile http</div>

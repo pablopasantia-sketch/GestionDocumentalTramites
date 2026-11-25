@@ -40,8 +40,22 @@ docker ps
 > **Parámetros del contenedor**:
 > - **Puerto**: `1433`
 > - **Usuario SA**: `sa`
-> - **Contraseña SA**: `SqlAdminSucre2026!`
+> - **Contraseña SA**: definida en la variable de entorno `MSSQL_SA_PASSWORD` (no versionada)
 > - **Base de datos principal**: `DB_TRAMITES_EXTERNOS`
+
+---
+
+### 1.1 Configuración de secretos (variables de entorno)
+
+La clave JWT y la contraseña SQL **no están en `appsettings.json` ni en el código**. Antes de levantar el backend, ejecutar migraciones o correr los E2E, exporta en la misma terminal:
+
+```bash
+export MSSQL_SA_PASSWORD='<contraseña-sa>'
+export ConnectionStrings__DefaultConnection='Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=<contraseña-sa>;TrustServerCertificate=True;MultipleActiveResultSets=True;Encrypt=False;'
+export Jwt__Key='<clave-jwt>'
+```
+
+La API valida `ConnectionStrings__DefaultConnection` y `Jwt__Key` al arrancar; si falta alguna, muestra un error con el nombre de la variable. `docker compose up -d` exige `MSSQL_SA_PASSWORD`.
 
 ---
 
@@ -142,13 +156,13 @@ Puedes ejecutar consultas SQL directamente en la base de datos mediante la herra
 
 ```bash
 # Conectarse a la base de datos DB_TRAMITES_EXTERNOS e interactuar interactivamente:
-docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SqlAdminSucre2026!' -C -d DB_TRAMITES_EXTERNOS
+docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d DB_TRAMITES_EXTERNOS
 
 # Ejemplo de consulta directa: Listar tablas existentes
-docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SqlAdminSucre2026!' -C -d DB_TRAMITES_EXTERNOS -Q "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE';"
+docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d DB_TRAMITES_EXTERNOS -Q "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE';"
 
 # Ejemplo: Consultar las unidades institucionales
-docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SqlAdminSucre2026!' -C -d DB_TRAMITES_EXTERNOS -Q "SELECT CodU, NombU, Activo FROM dbo.TUnidad;"
+docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d DB_TRAMITES_EXTERNOS -Q "SELECT CodU, NombU, Activo FROM dbo.TUnidad;"
 ```
 
 ---

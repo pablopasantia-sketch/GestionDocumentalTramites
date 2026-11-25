@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Data.SqlClient;
 using BCrypt.Net;
+using GestionDocumental.Api.Configuration;
 
 namespace GestionDocumental.Api.Data
 {
@@ -18,9 +19,9 @@ namespace GestionDocumental.Api.Data
 
         public DatabaseManager(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("DefaultConnection") 
-                ?? "Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=SqlAdminSucre2026!;TrustServerCertificate=True;MultipleActiveResultSets=True;";
-            
+            _connectionString = SecretosRequeridos.CadenaConexion(configuration);
+
+
             var builder = new SqlConnectionStringBuilder(_connectionString);
             _databaseName = string.IsNullOrWhiteSpace(builder.InitialCatalog) ? "DB_TRAMITES_EXTERNOS" : builder.InitialCatalog;
 

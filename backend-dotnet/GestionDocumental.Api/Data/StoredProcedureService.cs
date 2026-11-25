@@ -4,6 +4,7 @@ using System.Data;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using GestionDocumental.Api.Configuration;
 
 namespace GestionDocumental.Api.Data
 {
@@ -13,8 +14,7 @@ namespace GestionDocumental.Api.Data
 
         public StoredProcedureService(IConfiguration config)
         {
-            _connectionString = config.GetConnectionString("DefaultConnection") 
-                ?? "Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=SqlAdminSucre2026!;TrustServerCertificate=True;MultipleActiveResultSets=True;";
+            _connectionString = SecretosRequeridos.CadenaConexion(config);
         }
 
         public async Task<List<T>> QueryAsync<T>(string storedProcedureName, Func<SqlDataReader, T> map, params SqlParameter[] parameters)

@@ -23,8 +23,8 @@ import { createHmac } from 'node:crypto';
 const API_URL = 'http://localhost:5000/api';
 const CORRELATIVO_BASE = 'CM-1/2026';
 const PASSWORD_SEED = 'admin123';
-// Clave de desarrollo de appsettings.json: permite firmar un JWT válido sin userId.
-const JWT_SECRET = 'gestion_documental_tramites_jwt_secret_key_2026_sucre_institutional_32bytes!';
+// SEC-04: la API exige la clave JWT desde el entorno; el test la usa para firmar un token válido.
+const JWT_SECRET = process.env.Jwt__Key;
 
 async function login(request, loginUsuario, password = PASSWORD_SEED) {
   const response = await request.post(`${API_URL}/auth/login`, {
@@ -260,6 +260,8 @@ test.describe('Sprint 6 E2E - Seguridad de API y hardening', () => {
   });
 
   test('9. JWT con firma válida pero sin userId/sub: se rechaza con 401 (SEC-08)', async ({ request }) => {
+    expect(JWT_SECRET, 'Exporta Jwt__Key antes de ejecutar los E2E (SEC-04)').toBeTruthy();
+
     const { token } = await login(request, 'admin');
     expect(token).toBeTruthy();
 

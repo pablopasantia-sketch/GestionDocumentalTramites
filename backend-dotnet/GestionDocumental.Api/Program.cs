@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using GestionDocumental.Api.Configuration;
 using GestionDocumental.Api.Data;
 using GestionDocumental.Api.Services;
 
@@ -10,6 +11,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Cargar sobreescritura de configuración local si existe (no trackeado en git)
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
+// SEC-04: los secretos son obligatorios y vienen de variables de entorno.
+// Se valida antes de despachar los comandos CLI para que migrate/db también
+// fallen con un mensaje claro si no están definidas.
+var connectionString = SecretosRequeridos.CadenaConexion(builder.Configuration);
+var jwtKey = SecretosRequeridos.JwtClave(builder.Configuration);
 
 // Procesar comandos CLI de base de datos si fueron solicitados
 if (args.Length > 0)
@@ -55,10 +62,7 @@ if (args.Length > 0)
     }
 }
 
-// 1. Cadena de conexión Microsoft SQL Server
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? "Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=SqlAdminSucre2026!;TrustServerCertificate=True;MultipleActiveResultSets=True;";
-
+// 1. Cadena de conexión Microsoft SQL Server (validada arriba desde el entorno)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
@@ -68,8 +72,7 @@ builder.Services.AddTransient<DatabaseManager>();
 builder.Services.AddScoped<IStoredProcedureService, StoredProcedureService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// 3. Configuración de Autenticación JWT
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "gestion_documental_tramites_jwt_secret_key_2026_sucre_institutional_32bytes!";
+// 3. Configuración de Autenticación JWT (la clave ya fue validada arriba)
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "GestionDocumentalApi";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "GestionDocumentalClient";
 

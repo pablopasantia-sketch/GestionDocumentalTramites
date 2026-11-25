@@ -11,7 +11,7 @@ backend-dotnet/
 ├── GestionDocumental.sln               # Solución principal de .NET
 └── GestionDocumental.Api/
     ├── Program.cs                      # Configuración de servicios, DI, CORS, JWT y Swagger
-    ├── appsettings.json                # Cadena de conexión MySQL y configuración de JWT
+    ├── appsettings.json                # Configuración no secreta (JWT/CORS); secretos vía entorno
     ├── Data/
     │   └── AppDbContext.cs           # DbContext con mapeo relacional de MySQL 8
     ├── Entities/                       # 11 Entidades de dominio mapeadas con MySQL
@@ -48,6 +48,19 @@ backend-dotnet/
 
 - **.NET 8.0 SDK** (o superior) instalado en el sistema.
 - **MySQL 8.0+** corriendo en `127.0.0.1:3306` con la base de datos configurada en `appsettings.json`.
+
+---
+
+## 🔐 Secretos obligatorios
+
+`appsettings.json` ya no contiene la cadena de conexión ni la clave JWT. Exporta antes de ejecutar el backend o las migraciones:
+
+```bash
+export ConnectionStrings__DefaultConnection='Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=<contraseña-sa>;Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True;'
+export Jwt__Key='<clave-jwt>'
+```
+
+Si falta alguna variable, la API se detiene con un mensaje que indica su nombre. Los mismos valores deben estar presentes en la shell que ejecuta los tests E2E (el caso 9 firma un JWT con `Jwt__Key`).
 
 ---
 

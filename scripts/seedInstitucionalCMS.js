@@ -18,7 +18,12 @@ const SQL_FILE_PATH = path.resolve(__dirname, 'seedInstitucionalCMS.sql');
 const DOCKER_CONTAINER = 'gestion_documental_mssql';
 const DB_NAME = 'DB_TRAMITES_EXTERNOS';
 const DB_USER = 'sa';
-const DB_PASS = 'SqlAdminSucre2026!';
+const DB_PASS = process.env.MSSQL_SA_PASSWORD;
+
+if (!DB_PASS) {
+  console.error('❌ Falta la variable de entorno MSSQL_SA_PASSWORD (contraseña SA del contenedor).');
+  process.exit(1);
+}
 
 console.log('=============================================================================');
 console.log('🏛️  INICIANDO EJECUCIÓN DE SEED INSTITUCIONAL CMS');

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using GestionDocumental.Api.Configuration;
 using GestionDocumental.Api.Data;
 using GestionDocumental.Api.DTOs.Auth;
 using GestionDocumental.Api.DTOs.Common;
@@ -405,7 +406,7 @@ namespace GestionDocumental.Api.Services
 
         private string GenerateJwtToken(UserDto user, ActiveRoleDto activeRole)
         {
-            var jwtKey = _config["Jwt:Key"] ?? "gestion_documental_tramites_jwt_secret_key_2026_sucre_institutional_32bytes!";
+            var jwtKey = SecretosRequeridos.JwtClave(_config);
             var jwtIssuer = _config["Jwt:Issuer"] ?? "GestionDocumentalApi";
             var jwtAudience = _config["Jwt:Audience"] ?? "GestionDocumentalClient";
             var expiresInHours = int.TryParse(_config["Jwt:ExpiresInHours"], out int h) ? h : 24;
