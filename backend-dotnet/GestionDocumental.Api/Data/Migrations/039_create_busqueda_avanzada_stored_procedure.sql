@@ -128,9 +128,7 @@ BEGIN
               t.institucion_remitente LIKE '%' + @Search + '%' OR
               tp.nombre LIKE '%' + @Search + '%'
           ))
-          AND (@UbicacionOrgId IS NULL OR
-               t.ubicacion_actual_id = @UbicacionOrgId OR
-               t.ubicacion_org_id = @UbicacionOrgId)
+          AND (@UbicacionOrgId IS NULL OR t.ubicacion_actual_id = @UbicacionOrgId)
     )
     SELECT
         b.id,

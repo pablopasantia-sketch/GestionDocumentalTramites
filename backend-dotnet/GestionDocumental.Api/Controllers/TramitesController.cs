@@ -25,6 +25,21 @@ namespace GestionDocumental.Api.Controllers
         }
 
         /// <summary>
+        /// SEC-08: resuelve la identidad del JWT sin asumir nunca al administrador (ID 1).
+        /// Devuelve null cuando la identidad es válida; si no, devuelve el 401 a retornar.
+        /// </summary>
+        private IActionResult? ResolverUsuario(out int userId)
+        {
+            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out userId) || userId <= 0)
+            {
+                return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar al usuario autenticado."));
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Consulta pública de trámite por Hoja de Ruta / Correlativo (RF-09.1)
         /// Sin autenticación requerida para acceso ciudadano transparente
         /// </summary>
@@ -205,9 +220,8 @@ namespace GestionDocumental.Api.Controllers
             [FromQuery] int limit = 50,
             [FromQuery] int offset = 0)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -286,9 +300,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpGet("bandeja/resumen")]
         public async Task<IActionResult> GetBandejaResumen([FromQuery] int? gestion, [FromQuery] bool? verGlobal = false)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -333,9 +346,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/recepcionar")]
         public async Task<IActionResult> Recepcionar(int id, [FromBody] RecepcionarTramiteDto? dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -355,7 +367,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -373,9 +385,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult("Datos de derivación inválidos. El proveído o instrucción es obligatorio."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -424,7 +435,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -441,9 +452,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult("La justificación del retroceso es estrictamente obligatoria (mínimo 5 caracteres)."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -472,7 +482,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -489,9 +499,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult("Debe ingresar una nota de informe, dictamen técnico o proveído de conclusión (mínimo 3 caracteres)."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -523,7 +532,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -534,9 +543,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/iniciar-informe")]
         public async Task<IActionResult> IniciarInformeComision(int id, [FromBody] IniciarInformeComisionDto dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             if (dto.DiasPlazo < 5 || dto.DiasPlazo > 15)
             {
@@ -565,7 +573,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -576,9 +584,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/concluir-informe")]
         public async Task<IActionResult> ConcluirInformeComision(int id, [FromBody] ConcluirInformeComisionDto? dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var outNuevoMovimientoId = new SqlParameter("@NuevoMovimientoId", SqlDbType.Int) { Direction = ParameterDirection.Output };
 
@@ -601,7 +608,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -612,9 +619,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/pleno/aprobacion")]
         public async Task<IActionResult> RegistrarAprobacionPleno(int id, [FromBody] RegistrarAprobacionPlenoDto dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -645,7 +651,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -656,9 +662,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/firmas-duales")]
         public async Task<IActionResult> RegistrarFirmaDual(int id, [FromBody] RegistrarFirmaDualDto dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -687,7 +692,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -698,9 +703,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpPost("{id}/despacho-final")]
         public async Task<IActionResult> DespachoFinal(int id, [FromBody] DespachoFinalDto dto)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -729,7 +733,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -800,8 +804,8 @@ namespace GestionDocumental.Api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -960,9 +964,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult("Datos de correspondencia inválidos. Verifique los campos obligatorios."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -1037,7 +1040,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult($"Error al emitir la Hoja de Ruta: {ex.Message}"));
+                return StatusCode(500, ApiResponse.ErrorResult($"Error al emitir la Hoja de Ruta: {ApiErrorHelper.MensajeSeguro(ex)}"));
             }
         }
 
@@ -1062,9 +1065,8 @@ namespace GestionDocumental.Api.Controllers
                 return StatusCode(403, ApiResponse.ErrorResult("Acceso denegado: La anulación de trámites es una operación reservada para el Administrador de Trámites o Administrador del Sistema (RF-10.1)."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -1084,11 +1086,11 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar la anulación del trámite: " + ex.Message));
+                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar la anulación del trámite: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -1113,9 +1115,8 @@ namespace GestionDocumental.Api.Controllers
                 return StatusCode(403, ApiResponse.ErrorResult("Acceso denegado: La habilitación de trámites concluidos es una operación reservada para el Administrador de Trámites o Administrador del Sistema (RF-10.2)."));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -1135,11 +1136,11 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar la habilitación del trámite: " + ex.Message));
+                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar la habilitación del trámite: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -1157,9 +1158,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult(string.IsNullOrEmpty(errors) ? "Motivo o proveído de bloqueo inválido." : errors));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -1179,11 +1179,11 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar el bloqueo: " + ex.Message));
+                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar el bloqueo: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -1201,9 +1201,8 @@ namespace GestionDocumental.Api.Controllers
                 return BadRequest(ApiResponse.ErrorResult(string.IsNullOrEmpty(errors) ? "Motivo o proveído de desbloqueo inválido." : errors));
             }
 
-            var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            var errorUsuario = ResolverUsuario(out int userId);
+            if (errorUsuario != null) return errorUsuario;
 
             var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
             int.TryParse(ubiClaim, out int ubicacionId);
@@ -1223,11 +1222,11 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar el desbloqueo: " + ex.Message));
+                return StatusCode(500, ApiResponse.ErrorResult("Error interno al procesar el desbloqueo: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -1369,12 +1368,12 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponse.ErrorResult(
-                    "Error interno al realizar la búsqueda de trámites: " + ex.Message));
+                    "Error interno al realizar la búsqueda de trámites: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
     }

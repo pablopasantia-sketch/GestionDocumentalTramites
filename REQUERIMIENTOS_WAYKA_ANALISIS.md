@@ -645,8 +645,8 @@ El sistema legado utiliza **variables de sustitución** con formato `##variable#
 
 - [ ] Trámites concluidos y reportes confidenciales
 - [X] Revisión de rutas fijas (React) según permisos de rol
-- [X] Pruebas integrales y auditoría de seguridad — ver `AUDITORIA_SEGURIDAD_BASE_DE_DATOS.md` (25/11/2026); E2E de seguridad 8/8; suite completa 38/39 (1 fallo preexistente de alcance por oficina).
-- [ ] Corrección de bugs y estabilización final
+- [X] Pruebas integrales y auditoría de seguridad — ver `AUDITORIA_SEGURIDAD_BASE_DE_DATOS.md` (25/11/2026); E2E de seguridad 9/9; suite completa 40/40 tras la estabilización.
+- [X] Corrección de bugs y estabilización final — SP de búsqueda filtra solo por ubicación actual (migración `049`); fallbacks `userId = 1` eliminados; excepciones saneadas con `ApiErrorHelper`; `dotnet build` y `npm run build` OK; suite E2E 40/40.
 - [ ] Despliegue a producción
 
 ---

@@ -80,7 +80,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -116,7 +116,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -138,7 +138,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -200,7 +200,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -236,7 +236,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -258,7 +258,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse<object>.Fail(ex.Message));
+                return BadRequest(ApiResponse<object>.Fail(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 

@@ -147,7 +147,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult($"Error al registrar persona: {ex.Message}"));
+                return StatusCode(500, ApiResponse.ErrorResult($"Error al registrar persona: {ApiErrorHelper.MensajeSeguro(ex)}"));
             }
         }
 
@@ -214,7 +214,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult($"Error al actualizar persona: {ex.Message}"));
+                return StatusCode(500, ApiResponse.ErrorResult($"Error al actualizar persona: {ApiErrorHelper.MensajeSeguro(ex)}"));
             }
         }
 
@@ -231,7 +231,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -269,7 +269,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult($"Error al reactivar persona: {ex.Message}"));
+                return StatusCode(500, ApiResponse.ErrorResult($"Error al reactivar persona: {ApiErrorHelper.MensajeSeguro(ex)}"));
             }
         }
     }

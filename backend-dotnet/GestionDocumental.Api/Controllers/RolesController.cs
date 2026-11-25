@@ -96,7 +96,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return Conflict(ApiResponse.ErrorResult(ex.Message));
+                return Conflict(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -136,7 +136,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return StatusCode(500, ApiResponse.ErrorResult(ex.Message));
+                return StatusCode(500, ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
 
@@ -153,7 +153,7 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
     }

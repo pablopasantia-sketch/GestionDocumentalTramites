@@ -4,9 +4,9 @@
 **Motor de Base de Datos:** Microsoft SQL Server 2025 (RTM-GDR) (KB5128492) - 17.0.1145.4 (X64)  
 **Base de Datos Activa:** `DB_TRAMITES_EXTERNOS`  
 **Entorno de Auditoría:** Local / Desarrollo Institucional  
-**Fecha:** 25 de Noviembre de 2026 (revisión integral Sprint 6)<br>
+**Fecha:** 25 de Noviembre de 2026 (revisión integral Sprint 6 y estabilización final)<br>
 **Rol Auditor:** DBA Senior & Especialista en Ciberseguridad Defensiva  
-**Alcance de esta revisión:** Instancia de BD, esquema y procedimientos almacenados, capa de acceso a datos, autorización de la API REST, matriz de rutas del frontend y pruebas E2E de seguridad.
+**Alcance de esta revisión:** Instancia de BD, esquema y procedimientos almacenados, capa de acceso a datos, autorización de la API REST, matriz de rutas del frontend, pruebas E2E de seguridad y corrección de fallbacks de identidad y mensajes de excepción.
 
 ---
 
@@ -33,9 +33,9 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
 | **SEC-05** | Configuración de Red | Puerto 1433 escuchando en `0.0.0.0` (todas las interfaces de red) | 🟠 **ALTO** | Vulnerable |
 | **SEC-06** | Acceso y Tránsito | Conexiones sin cifrado TLS forzado (`Encrypt=False;TrustServerCertificate=True`) | 🟠 **ALTO** | Vulnerable |
 | **SEC-07** | Privacidad de Datos | Cifrado en reposo ausente (TDE inactivo) en tablas con PII | 🟠 **ALTO** | Vulnerable |
-| **SEC-08** | Control de Acceso | Fallback inseguro de identidad (`userId = 1`) en carga de archivos | 🟡 **MEDIO** | ✅ Mitigado |
+| **SEC-08** | Control de Acceso | Fallback inseguro de identidad (`userId = 1`) en carga de archivos y trámites | 🟡 **MEDIO** | ✅ Mitigado |
 | **SEC-09** | Políticas de Acceso | Expiración de contraseña deshabilitada para la cuenta `sa` | 🟡 **MEDIO** | Vulnerable |
-| **SEC-10** | Configuración de Servidor | Exposición incondicional de Swagger e información de infraestructura | 🟡 **MEDIO** | ✅ Mitigado en código |
+| **SEC-10** | Configuración de Servidor | Exposición incondicional de Swagger, información de infraestructura y detalles de excepciones | 🟡 **MEDIO** | ✅ Mitigado en código |
 | **SEC-11** | Privacidad | Almacenamiento de rutas físicas absolutas del servidor en la BD | 🟡 **MEDIO** | Vulnerable |
 | **SEC-12** | Consultas SQL | Búsquedas `LIKE` con comodines sin escape de caracteres especiales | 🟢 **BAJO** | Mitigado parcial |
 | **SEC-13** | Control de Acceso | Detalle interno de trámite (`GET /api/tramites/{id}`) accesible sin token | 🟡 **MEDIO** | ✅ Mitigado |
@@ -80,17 +80,21 @@ El control de acceso se resolvió con atributos `[Authorize]` en los controlador
    - **Evidencia:** Las cadenas de conexión configuran `Encrypt=False` y `TrustServerCertificate=True`.
    - **Riesgo:** Permite ataques de intercepción de tráfico (*Man-in-the-Middle*) en la red local o corporativa, exponiendo credenciales y datos confidenciales de trámites.
 3. **Fallback inseguro de autorización (SEC-08) — MITIGADO:**
-   - **Evidencia original:** `AdjuntosController.cs` asignaba `userId = 1` cuando el claim no era numérico.
-   - **Corrección aplicada en Sprint 6:**
+   - **Evidencia original:** `AdjuntosController.cs` asignaba `userId = 1` cuando el claim no era numérico; `TramitesController.cs` repetía el patrón en 16 puntos (bandeja, derivación, recepción, anulación, bloqueo, etc.) y `GetById` dejaba `userId = 0` sin validar.
+   - **Corrección aplicada en Sprint 6:** `AdjuntosController` valida el claim y devuelve `401`; `TramitesController` centralizó la misma validación en el helper privado `ResolverUsuario(out int userId)`, invocado en los 17 puntos de identidad:
      ```csharp
-     var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-     if (!int.TryParse(userIdClaim, out int userId) || userId <= 0)
+     private IActionResult? ResolverUsuario(out int userId)
      {
-         // SEC-08: nunca asumir la identidad del administrador (ID 1).
-         return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar al usuario autenticado."));
+         var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+         if (!int.TryParse(userIdClaim, out userId) || userId <= 0)
+         {
+             return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar al usuario autenticado."));
+         }
+
+         return null;
      }
      ```
-   - **Verificación:** token manipulado → `401` en `/auth/profile` y `/personas` (E2E Sprint 6, caso 2).
+   - **Verificación:** token con firma alterada → `401` en `/auth/profile` y `/personas` (caso 2); JWT **firmado correctamente** pero sin `userId`/`sub` → `401` en `/tramites/bandeja` y `/auth/profile` (caso 9). Ya no queda ningún `userId = 1` en los controladores.
 
 ---
 
@@ -156,8 +160,9 @@ El control de acceso se resolvió con atributos `[Authorize]` en los controlador
      - Creación, modificación o borrado de objetos (`DROP TABLE`, `ALTER PROCEDURE`).
      - Cambios en membresías de roles de servidor y base de datos.
 2. **Fuga de información técnica (SEC-10) — MITIGADO EN CÓDIGO:**
-   - **Evidencia original:** `HealthController.cs` exponía el nombre del servidor, versión del motor y mensajes de excepción en HTTP 500; `Program.cs` registraba Swagger en todos los entornos.
+   - **Evidencia original:** `HealthController.cs` exponía el nombre del servidor, versión del motor y mensajes de excepción en HTTP 500; `Program.cs` registraba Swagger en todos los entornos; unos 38 `catch` de los controladores devolvían `ex.Message` (con nombres de procedimientos, columnas y stacks de SQL Server) directamente en la respuesta JSON.
    - **Corrección Sprint 6:** `Program.cs` solo llama a `UseSwagger`/`UseSwaggerUI` y mapea `/` cuando `app.Environment.IsDevelopment()`. `HealthController` inyecta `IWebHostEnvironment` y, fuera de Development, sustituye `server`, `databaseName`, `engine` y `error` por valores genéricos (`"No divulgado"`, `"Motor de base de datos institucional"`, `"Error interno de conexión."`).
+   - **Estabilización final:** se añadió `DTOs/Common/ApiErrorHelper.cs` con `MensajeSeguro(Exception)`. Conserva el mensaje de los `THROW` de negocio (`SqlException.Number` 50000–50059, necesarios para que la interfaz muestre reglas como «concluir la elaboración del informe») y sustituye cualquier otra excepción por un mensaje neutro, enviando el detalle a `Console.Error` solo en el servidor. Se aplicó en `TramitesController` y en `Reportes`, `Roles`, `Usuarios`, `Personas`, `UsuarioRoles`, `TiposProceso`, `Ubicaciones` e `Institucional`. El único `ex.Message` restante es el de `/api/health` en modo Development.
    - **Estado:** mitigado en código. En el entorno local de desarrollo Swagger y el detalle de `/api/health` siguen visibles por diseño; la verificación en Producción debe hacerse con `ASPNETCORE_ENVIRONMENT=Production`.
 
 ---
@@ -330,7 +335,7 @@ GO
 
 ## 3.1 Verificación E2E de seguridad (Sprint 6)
 
-Se añadió `frontend/e2e/sprint6_seguridad_api.spec.js` con 8 casos de solo lectura ejecutados contra la API real (`http://localhost:5000/api`) y usuarios del seed. Resultado: **8/8 en verde**.
+Se añadió `frontend/e2e/sprint6_seguridad_api.spec.js` con 9 casos de solo lectura ejecutados contra la API real (`http://localhost:5000/api`) y usuarios del seed. Resultado: **9/9 en verde**.
 
 | Caso E2E | Resultado | Hallazgo cubierto |
 | :--- | :---: | :--- |
@@ -342,17 +347,22 @@ Se añadió `frontend/e2e/sprint6_seguridad_api.spec.js` con 8 casos de solo lec
 | 6. Contraseña inválida sin token (`401`) | ✅ | SEC-01, SEC-17 |
 | 7. Adjuntos: listar/subir `401`; descargar/ver `200` (documenta SEC-14) | ✅ | SEC-14 |
 | 8. CORS: origen autorizado reflejado; origen externo sin cabecera | ✅ | SEC-16 |
+| 9. JWT con firma válida pero sin `userId`/`sub`: `401` en bandeja y perfil | ✅ | SEC-08 |
 
 Comandos ejecutados:
 
 ```bash
-dotnet build backend-dotnet/GestionDocumental.Api/GestionDocumental.Api.csproj --nologo   # 0 errores, 0 advertencias
-npm run build                                                                              # build OK
-npx playwright test e2e/sprint6_seguridad_api.spec.js --reporter=list                     # 8/8
-npx playwright test --reporter=list                                                        # 38/39
+dotnet run --project backend-dotnet/GestionDocumental.Api/GestionDocumental.Api.csproj -- migrate:up   # migración 049 aplicada
+dotnet build backend-dotnet/GestionDocumental.Api/GestionDocumental.Api.csproj --nologo             # 0 errores, 0 advertencias
+npm run build                                                                                        # build OK (warning de chunk >500 kB, fuera de alcance)
+npx playwright test e2e/sprint6_seguridad_api.spec.js --reporter=list                                # 9/9
+npx playwright test --reporter=list                                                                   # 40/40
 ```
 
-La suite completa quedó en **38/39**. El único fallo es preexistente y ajeno a este hardening: `sprint5_busqueda_proceso_estado.spec.js` → *«5. Valida autenticación, rango de fechas y alcance por oficina»* (`Expected: 1`, `Received: 6`). No se corrigió por no formar parte del alcance autorizado.
+### 3.2 Estabilización final (fallo funcional y saneamiento)
+
+- **Alcance por oficina corregido:** `usp_Tramites_BusquedaAvanzada` mezclaba `ubicacion_actual_id` con `ubicacion_org_id`, por lo que un funcionario de la oficina 1 veía trámites ya derivados a la oficina 6 (`Expected: 1`, `Received: 6`). Según §5.3 de los requerimientos se mantuvo **solo la ubicación actual**. Se corrigió la migración `039` para instalaciones nuevas y se añadió `049_fix_busqueda_avanzada_ubicacion_actual.sql` para la base existente (el runner no reejecuta migraciones ya aplicadas). El caso 5 de `sprint5_busqueda_proceso_estado.spec.js` pasa y la suite completa quedó en **40/40**.
+- **Sanitización de excepciones:** las respuestas de error ya no exponen mensajes SQL internos salvo los `THROW` de reglas de negocio (50000–50059), que se conservan para el circuito CMS. El detalle técnico queda únicamente en los logs del servidor.
 
 ---
 
@@ -369,4 +379,4 @@ Para completar el endurecimiento en los servidores finales de la institución, s
 7. [ ] **Descarga controlada de PDF (SEC-14):** Sustituir las rutas anónimas por enlaces firmados de corta duración o validar permisos por trámite antes de entrega.
 8. [ ] **Configuración de hosts y CORS (SEC-16):** Reemplazar `AllowedHosts: "*"` y fijar `Cors:AllowedOrigins` con los dominios institucionales reales mediante variables de entorno.
 9. [ ] **HTTPS y cabeceras (SEC-18):** Publicar la API bajo TLS, activar HSTS y `X-Content-Type-Options`, `X-Frame-Options` y CSP.
-10. [ ] **Sanitización en Producción (SEC-10):** Verificar con `ASPNETCORE_ENVIRONMENT=Production` que `/swagger` no responde y que `/api/health` no divulga servidor ni base de datos.
+10. [ ] **Sanitización en Producción (SEC-10):** Verificar con `ASPNETCORE_ENVIRONMENT=Production` que `/swagger` no responde, que `/api/health` no divulga servidor ni base de datos y que `ApiErrorHelper` devuelve solo el mensaje neutro ante errores estructurales.

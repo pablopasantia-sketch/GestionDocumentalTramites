@@ -182,12 +182,12 @@ namespace GestionDocumental.Api.Controllers
             }
             catch (SqlException ex)
             {
-                return BadRequest(ApiResponse.ErrorResult(ex.Message));
+                return BadRequest(ApiResponse.ErrorResult(ApiErrorHelper.MensajeSeguro(ex)));
             }
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponse.ErrorResult(
-                    "Error interno al generar los pendientes por funcionario: " + ex.Message));
+                    "Error interno al generar los pendientes por funcionario: " + ApiErrorHelper.MensajeSeguro(ex)));
             }
         }
     }

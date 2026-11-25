@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 
 // =============================================================================
 // E2E — Sprint 6: auditoría integral / seguridad de la API REST.
@@ -10,6 +11,7 @@ import { test, expect } from '@playwright/test';
 // Cobertura:
 //   - endpoints anónimos vs. protegidos (SEC-13)
 //   - JWT manipulado (SEC-13)
+//   - JWT firmado sin identidad: no cae al administrador (SEC-08)
 //   - rol activo del JWT (roles secundarios NO autorizan) (SEC-15)
 //   - cambio de rol inválido (SEC-15)
 //   - consulta pública e inyección SQL (SEC-12)
@@ -21,6 +23,8 @@ import { test, expect } from '@playwright/test';
 const API_URL = 'http://localhost:5000/api';
 const CORRELATIVO_BASE = 'CM-1/2026';
 const PASSWORD_SEED = 'admin123';
+// Clave de desarrollo de appsettings.json: permite firmar un JWT válido sin userId.
+const JWT_SECRET = 'gestion_documental_tramites_jwt_secret_key_2026_sucre_institutional_32bytes!';
 
 async function login(request, loginUsuario, password = PASSWORD_SEED) {
   const response = await request.post(`${API_URL}/auth/login`, {
@@ -253,5 +257,31 @@ test.describe('Sprint 6 E2E - Seguridad de API y hardening', () => {
       },
     });
     expect(preflight.headers()['access-control-allow-origin']).toBeFalsy();
+  });
+
+  test('9. JWT con firma válida pero sin userId/sub: se rechaza con 401 (SEC-08)', async ({ request }) => {
+    const { token } = await login(request, 'admin');
+    expect(token).toBeTruthy();
+
+    const [headerB64, payloadB64] = token.split('.');
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    delete payload.userId;
+    delete payload.sub;
+    delete payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/nameidentifier'];
+
+    const unsigned = `${headerB64}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
+    const firma = createHmac('sha256', JWT_SECRET).update(unsigned).digest('base64url');
+    const tokenSinIdentidad = `${unsigned}.${firma}`;
+
+    // La firma es correcta, pero ningún endpoint debe asumir al usuario 1 (admin).
+    for (const ruta of ['/tramites/bandeja', '/auth/profile']) {
+      const response = await request.get(`${API_URL}${ruta}`, {
+        headers: { Authorization: `Bearer ${tokenSinIdentidad}` },
+      });
+      expect(response.status(), `GET ${ruta} con JWT sin userId`).toBe(401);
+      const cuerpo = await response.json();
+      expect(cuerpo.success).toBe(false);
+      expect(JSON.stringify(cuerpo)).not.toMatch(/SqlException|System\.Data|stack trace/i);
+    }
   });
 });
