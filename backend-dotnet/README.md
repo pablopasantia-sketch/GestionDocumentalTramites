@@ -62,6 +62,8 @@ export Jwt__Key='<clave-jwt>'
 
 Si falta alguna variable, la API se detiene con un mensaje que indica su nombre. Los mismos valores deben estar presentes en la shell que ejecuta los tests E2E (el caso 9 firma un JWT con `Jwt__Key`).
 
+Si los valores están en el `.env` local de la raíz (ignorado por git), no hace falta exportarlos: todos los scripts npm de este directorio (`npm run dev`, `start`, `migrate:*`, `db:*`, `seed:cms`) cargan ese archivo automáticamente a través de `scripts/with-env.js`, incluso en terminales antiguas. Los valores ya presentes en el entorno tienen prioridad sobre los del `.env`.
+
 ---
 
 ## ⚙️ Instrucciones de Ejecución

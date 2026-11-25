@@ -57,6 +57,8 @@ export Jwt__Key='<clave-jwt>'
 
 La API valida `ConnectionStrings__DefaultConnection` y `Jwt__Key` al arrancar; si falta alguna, muestra un error con el nombre de la variable. `docker compose up -d` exige `MSSQL_SA_PASSWORD`.
 
+Si mantienes los valores en un `.env` local (ignorado por git), los scripts `npm run dev`, `npm run start`, `npm run migrate:*`, `npm run db:*` y `npm run seed:cms` lo cargan automáticamente desde `backend-dotnet` mediante `scripts/with-env.js`, incluso en terminales abiertas antes de crear el archivo. docker compose también lee ese `.env`. Para ejecutar `dotnet` directamente, exporta las variables como se muestra arriba.
+
 ---
 
 ### 2. Inicializar y Sembrar la Base de Datos (.NET CLI)

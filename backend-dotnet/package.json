@@ -3,16 +3,16 @@
   "version": "1.0.0",
   "description": "Backend API REST en ASP.NET Core (.NET 8 LTS) para Sistema de Gestión Documental y Trámites",
   "scripts": {
-    "start": "dotnet run --project GestionDocumental.Api --launch-profile http",
-    "dev": "dotnet watch --project GestionDocumental.Api --launch-profile http",
+    "start": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api --launch-profile http",
+    "dev": "node ../scripts/with-env.js dotnet watch --project GestionDocumental.Api --launch-profile http",
     "build": "dotnet build GestionDocumental.sln",
-    "migrate": "dotnet run --project GestionDocumental.Api -- migrate up",
-    "migrate:status": "dotnet run --project GestionDocumental.Api -- migrate status",
-    "migrate:reset": "dotnet run --project GestionDocumental.Api -- migrate reset",
-    "db:init": "dotnet run --project GestionDocumental.Api -- db init",
-    "db:seed": "dotnet run --project GestionDocumental.Api -- db seed",
-    "db:seed:institucional": "dotnet run --project GestionDocumental.Api -- db:seed:institucional",
-    "seed:cms": "dotnet run --project GestionDocumental.Api -- seed:cms"
+    "migrate": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- migrate up",
+    "migrate:status": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- migrate status",
+    "migrate:reset": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- migrate reset",
+    "db:init": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- db init",
+    "db:seed": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- db seed",
+    "db:seed:institucional": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- db:seed:institucional",
+    "seed:cms": "node ../scripts/with-env.js dotnet run --project GestionDocumental.Api -- seed:cms"
   },
   "keywords": [
     "tramites",
