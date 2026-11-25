@@ -644,8 +644,8 @@ El sistema legado utiliza **variables de sustitución** con formato `##variable#
 ### Sprint 6 (10 Nov - 19 Nov): Pruebas y Despliegue
 
 - [ ] Trámites concluidos y reportes confidenciales
-- [ ] Revisión de rutas fijas (React) según permisos de rol
-- [ ] Pruebas integrales y auditoría de seguridad
+- [X] Revisión de rutas fijas (React) según permisos de rol
+- [X] Pruebas integrales y auditoría de seguridad — ver `AUDITORIA_SEGURIDAD_BASE_DE_DATOS.md` (25/11/2026); E2E de seguridad 8/8; suite completa 38/39 (1 fallo preexistente de alcance por oficina).
 - [ ] Corrección de bugs y estabilización final
 - [ ] Despliegue a producción
 

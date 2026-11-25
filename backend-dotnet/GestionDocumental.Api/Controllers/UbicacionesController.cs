@@ -12,7 +12,7 @@ using GestionDocumental.Api.DTOs.Ubicaciones;
 
 namespace GestionDocumental.Api.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
     [ApiController]
     [Route("api/[controller]")]
     public class UbicacionesController : ControllerBase
@@ -118,6 +118,7 @@ namespace GestionDocumental.Api.Controllers
             return Ok(ApiResponse<UbicacionDto>.Ok(u));
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateUbicacionDto dto)
         {
@@ -178,6 +179,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateUbicacionDto dto)
         {
@@ -238,6 +240,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -255,6 +258,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPatch("{id}/reactivar")]
         public async Task<IActionResult> Reactivar(int id)
         {

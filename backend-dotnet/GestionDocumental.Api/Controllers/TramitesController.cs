@@ -793,9 +793,10 @@ namespace GestionDocumental.Api.Controllers
         }
 
         /// <summary>
-        /// Obtener detalle completo de un trámite por ID (para Hoja de Ruta y consulta)
+        /// Obtener detalle completo de un trámite por ID (para Hoja de Ruta y consulta).
+        /// RF-09 mantiene la consulta pública en /public/consulta; este detalle es interno.
         /// </summary>
-        [AllowAnonymous]
+        [Authorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {

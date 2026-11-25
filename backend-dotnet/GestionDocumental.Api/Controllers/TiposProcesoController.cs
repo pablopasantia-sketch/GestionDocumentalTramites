@@ -12,7 +12,7 @@ using GestionDocumental.Api.DTOs.TiposProceso;
 
 namespace GestionDocumental.Api.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES,VENTANILLA_UNICA")]
     [ApiController]
     [Route("api/tipos-proceso")]
     public class TiposProcesoController : ControllerBase
@@ -81,6 +81,7 @@ namespace GestionDocumental.Api.Controllers
             return Ok(ApiResponse<TipoProcesoDto>.Ok(tp));
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateTipoProcesoDto dto)
         {
@@ -120,6 +121,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTipoProcesoDto dto)
         {
@@ -161,6 +163,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -194,6 +197,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
         [HttpPatch("{id}/toggle-activo")]
         public async Task<IActionResult> ToggleActivo(int id)
         {

@@ -11,7 +11,7 @@ using GestionDocumental.Api.DTOs.Roles;
 
 namespace GestionDocumental.Api.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMIN_SISTEMA")]
     [ApiController]
     [Route("api/usuario-roles")]
     public class UsuarioRolesController : ControllerBase

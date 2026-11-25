@@ -97,8 +97,11 @@ namespace GestionDocumental.Api.Controllers
             }
 
             var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            int.TryParse(userIdClaim, out int userId);
-            if (userId <= 0) userId = 1;
+            if (!int.TryParse(userIdClaim, out int userId) || userId <= 0)
+            {
+                // SEC-08: nunca asumir la identidad del administrador (ID 1).
+                return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar al usuario autenticado."));
+            }
 
             var uploadDir = GetUploadDirectory();
             var uploadedList = new List<AdjuntoItemDto>();

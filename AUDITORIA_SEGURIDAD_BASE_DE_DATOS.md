@@ -4,20 +4,21 @@
 **Motor de Base de Datos:** Microsoft SQL Server 2025 (RTM-GDR) (KB5128492) - 17.0.1145.4 (X64)  
 **Base de Datos Activa:** `DB_TRAMITES_EXTERNOS`  
 **Entorno de Auditoría:** Local / Desarrollo Institucional  
-**Fecha:** 20 de Octubre de 2026  
+**Fecha:** 25 de Noviembre de 2026 (revisión integral Sprint 6)<br>
 **Rol Auditor:** DBA Senior & Especialista en Ciberseguridad Defensiva  
+**Alcance de esta revisión:** Instancia de BD, esquema y procedimientos almacenados, capa de acceso a datos, autorización de la API REST, matriz de rutas del frontend y pruebas E2E de seguridad.
 
 ---
 
 ## 1. Resumen Ejecutivo de Hallazgos
 
-Se realizó una auditoría de seguridad integral y a profundidad cubriendo la configuración de la instancia de base de datos, el esquema relacional, los procedimientos almacenados y la capa de acceso a datos en la API REST (`ASP.NET Core / .NET 8`).
+Se realizó una auditoría de seguridad integral y a profundidad cubriendo la configuración de la instancia de base de datos, el esquema relacional, los procedimientos almacenados y la capa de acceso a datos en la API REST (`ASP.NET Core / .NET 8`). La revisión de Sprint 6 amplía el análisis a la autorización por rol y a las pruebas E2E de seguridad, con un total de **18 hallazgos** (SEC-01…SEC-18). De ellos, cuatro fueron mitigados en código durante este sprint (SEC-08, SEC-10, SEC-13 y SEC-15); SEC-12 y SEC-16 quedaron con mitigación parcial y el resto permanece pendiente.
 
 ```mermaid
 pie title Distribución de Hallazgos por Nivel de Riesgo
     "Crítico (Requiere acción inmediata)" : 3
-    "Alto (Riesgo severo de compromiso)" : 4
-    "Medio (Mejora de postura defensiva)" : 4
+    "Alto (Riesgo severo de compromiso)" : 5
+    "Medio (Mejora de postura defensiva)" : 8
     "Bajo (Higiene de código / buenas prácticas)" : 2
 ```
 
@@ -32,11 +33,40 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
 | **SEC-05** | Configuración de Red | Puerto 1433 escuchando en `0.0.0.0` (todas las interfaces de red) | 🟠 **ALTO** | Vulnerable |
 | **SEC-06** | Acceso y Tránsito | Conexiones sin cifrado TLS forzado (`Encrypt=False;TrustServerCertificate=True`) | 🟠 **ALTO** | Vulnerable |
 | **SEC-07** | Privacidad de Datos | Cifrado en reposo ausente (TDE inactivo) en tablas con PII | 🟠 **ALTO** | Vulnerable |
-| **SEC-08** | Control de Acceso | Fallback inseguro de identidad (`userId = 1`) en carga de archivos | 🟡 **MEDIO** | Vulnerable |
+| **SEC-08** | Control de Acceso | Fallback inseguro de identidad (`userId = 1`) en carga de archivos | 🟡 **MEDIO** | ✅ Mitigado |
 | **SEC-09** | Políticas de Acceso | Expiración de contraseña deshabilitada para la cuenta `sa` | 🟡 **MEDIO** | Vulnerable |
-| **SEC-10** | Configuración de Servidor | Exposición incondicional de Swagger e información de infraestructura | 🟡 **MEDIO** | Vulnerable |
+| **SEC-10** | Configuración de Servidor | Exposición incondicional de Swagger e información de infraestructura | 🟡 **MEDIO** | ✅ Mitigado en código |
 | **SEC-11** | Privacidad | Almacenamiento de rutas físicas absolutas del servidor en la BD | 🟡 **MEDIO** | Vulnerable |
 | **SEC-12** | Consultas SQL | Búsquedas `LIKE` con comodines sin escape de caracteres especiales | 🟢 **BAJO** | Mitigado parcial |
+| **SEC-13** | Control de Acceso | Detalle interno de trámite (`GET /api/tramites/{id}`) accesible sin token | 🟡 **MEDIO** | ✅ Mitigado |
+| **SEC-14** | Control de Acceso | Descarga/visualización anónima de adjuntos PDF (IDOR) | 🟡 **MEDIO** | ⚠️ Pendiente (riesgo aceptado temporalmente) |
+| **SEC-15** | Privilegios | Controladores administrativos sin restricción por rol | 🟡 **MEDIO** | ✅ Mitigado |
+| **SEC-16** | Configuración de Red | `AllowedHosts: "*"` y orígenes CORS aún no parametrizados por entorno | 🟢 **BAJO** | Mitigado parcial |
+| **SEC-17** | Autenticación | Contraseñas seed débiles y ausencia de rate limiting / bloqueo | 🟠 **ALTO** | ⚠️ Pendiente |
+| **SEC-18** | Tránsito y cabeceras | Perfil HTTP sin HTTPS forzado ni cabeceras de seguridad | 🟡 **MEDIO** | ⚠️ Pendiente |
+
+### Matriz de autorización vigente en la API (Sprint 6)
+
+El control de acceso se resolvió con atributos `[Authorize]` en los controladores y con una única matriz de rutas en el frontend (`frontend/src/config/permissions.js`). El rol que autoriza es siempre el **rol activo del JWT**, nunca los roles secundarios.
+
+| Endpoint / controlador | Anónimo | Roles o condición autorizada | Observación |
+| :--- | :---: | :--- | :--- |
+| `POST /api/auth/login` | ✅ | — | Emite JWT con `rolId`, `rolCodigo` y `ubicacionOrgId` del rol activo. |
+| `GET /api/auth/profile`, `POST /api/auth/change-password`, `POST /api/auth/switch-role` | ❌ | Cualquier usuario autenticado | `switch-role` valida que el rol y la oficina estén asignados al usuario. |
+| `GET /api/health` | ✅ | — | Detalle de motor/servidor solo en Development (SEC-10). |
+| `GET /api/tramites/public/consulta` | ✅ | — | RF-09; consulta parametrizada con `SqlParameter`. |
+| `GET /api/tramites/**` (resto) | ❌ | Cualquier usuario autenticado | Incluye el detalle `{id}` antes anónimo (SEC-13). El filtro por oficina depende de los procedimientos almacenados. |
+| `POST/GET/DELETE /api/tramites/{id}/adjuntos` | ❌ | Cualquier usuario autenticado | Solo PDF. |
+| `GET|HEAD /api/adjuntos/{id}/descargar`, `GET /api/adjuntos/{id}/ver` | ✅ | — | **SEC-14:** sigue anónimo; pendiente de enlace firmado/token. |
+| `GET /api/reportes/pendientes-funcionario` | ❌ | Autenticado; `ADMIN_SISTEMA`/`ADMIN_TRAMITES` ven cualquier funcionario, los demás solo su oficina | Control por claim `ubicacionOrgId`. |
+| `GET /api/roles`, `/api/usuario-roles`, `/api/personas` | ❌ | `ADMIN_SISTEMA` | Antes cualquier autenticado (SEC-15). |
+| `GET /api/usuarios`, `/api/ubicaciones` | ❌ | `ADMIN_SISTEMA`, `ADMIN_TRAMITES` | Lectura. |
+| Escrituras en `/api/usuarios`, `/api/ubicaciones` | ❌ | `ADMIN_SISTEMA` | Crear, editar, baja, reactivar y reset de clave. |
+| `GET /api/tipos-proceso` | ❌ | `ADMIN_SISTEMA`, `ADMIN_TRAMITES`, `VENTANILLA_UNICA` | Necesario para el formulario de Ventanilla. |
+| Escrituras en `/api/tipos-proceso` | ❌ | `ADMIN_SISTEMA`, `ADMIN_TRAMITES` | `VENTANILLA_UNICA` solo lectura. |
+| `GET /api/institucional/**` | ❌ | Cualquier usuario autenticado | Catálogos de unidades, cargos y empleados. |
+| Escrituras en `/api/institucional/**` | ❌ | `ADMIN_SISTEMA` | Unidades y cargos. |
+| `/swagger/**` y `/` | Solo Development | — | La API explorer no se registra fuera de Development (SEC-10). |
 
 ---
 
@@ -49,14 +79,18 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
 2. **Cifrado en tránsito deshabilitado (SEC-06):**
    - **Evidencia:** Las cadenas de conexión configuran `Encrypt=False` y `TrustServerCertificate=True`.
    - **Riesgo:** Permite ataques de intercepción de tráfico (*Man-in-the-Middle*) en la red local o corporativa, exponiendo credenciales y datos confidenciales de trámites.
-3. **Fallback inseguro de autorización (SEC-08):**
-   - **Evidencia:** En `AdjuntosController.cs`:
+3. **Fallback inseguro de autorización (SEC-08) — MITIGADO:**
+   - **Evidencia original:** `AdjuntosController.cs` asignaba `userId = 1` cuando el claim no era numérico.
+   - **Corrección aplicada en Sprint 6:**
      ```csharp
      var userIdClaim = User.FindFirst("userId")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-     int.TryParse(userIdClaim, out int userId);
-     if (userId <= 0) userId = 1; // Fallback al usuario administrador
+     if (!int.TryParse(userIdClaim, out int userId) || userId <= 0)
+     {
+         // SEC-08: nunca asumir la identidad del administrador (ID 1).
+         return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar al usuario autenticado."));
+     }
      ```
-   - **Riesgo:** Cualquier petición con token anómalo o malformado asume la identidad del Administrador institucional (ID 1).
+   - **Verificación:** token manipulado → `401` en `/auth/profile` y `/personas` (E2E Sprint 6, caso 2).
 
 ---
 
@@ -68,6 +102,7 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
 2. **Uso de Wildcards en cláusulas LIKE (SEC-12):**
    - **Evidencia:** `t.numero_correlativo LIKE '%' + @Search + '%'`.
    - **Riesgo:** Aunque no permite ejecutar comandos SQL arbitrarios, el no sanitizar caracteres comodín (`%`, `_`, `[`) permite a un atacante alterar los patrones de búsqueda o generar consultas de alto consumo computacional (*Query Exhaustion*).
+   - **Verificación Sprint 6:** los payloads `' OR 1=1--`, `CM-1/2026'; DROP TABLE dbo.tramites;--` y `%' OR '%'='` enviados a `/api/tramites/public/consulta` devolvieron `404` sin excepciones de SQL ni `500`; la consulta legítima posterior sigue `200`. La parametrización con `SqlParameter` se mantiene.
 
 ---
 
@@ -120,8 +155,42 @@ pie title Distribución de Hallazgos por Nivel de Riesgo
      - Modificaciones de permisos (`GRANT`, `REVOKE`, `DENY`).
      - Creación, modificación o borrado de objetos (`DROP TABLE`, `ALTER PROCEDURE`).
      - Cambios en membresías de roles de servidor y base de datos.
-2. **Fuga de información técnica (SEC-10):**
-   - **Evidencia:** `HealthController.cs` expone el nombre del servidor, versión del motor y mensaje detallado de excepciones en respuestas HTTP 500. `Program.cs` expone Swagger en todos los entornos sin restringir a Development.
+2. **Fuga de información técnica (SEC-10) — MITIGADO EN CÓDIGO:**
+   - **Evidencia original:** `HealthController.cs` exponía el nombre del servidor, versión del motor y mensajes de excepción en HTTP 500; `Program.cs` registraba Swagger en todos los entornos.
+   - **Corrección Sprint 6:** `Program.cs` solo llama a `UseSwagger`/`UseSwaggerUI` y mapea `/` cuando `app.Environment.IsDevelopment()`. `HealthController` inyecta `IWebHostEnvironment` y, fuera de Development, sustituye `server`, `databaseName`, `engine` y `error` por valores genéricos (`"No divulgado"`, `"Motor de base de datos institucional"`, `"Error interno de conexión."`).
+   - **Estado:** mitigado en código. En el entorno local de desarrollo Swagger y el detalle de `/api/health` siguen visibles por diseño; la verificación en Producción debe hacerse con `ASPNETCORE_ENVIRONMENT=Production`.
+
+---
+
+### Vector 6: Control de acceso y exposición de la API (revisión Sprint 6)
+
+1. **Detalle interno sin autenticación (SEC-13) — MITIGADO:**
+   - **Evidencia previa:** `GET /api/tramites/{id}` tenía `[AllowAnonymous]`. Medición antes del cambio: `200` anónimo.
+   - **Corrección:** el endpoint pasó a `[Authorize]`; `GET /api/tramites/public/consulta` se mantuvo público y parametrizado (RF-09).
+   - **Verificación:** anónimo `/api/tramites/1` → `401`; anónimo `/api/tramites/public/consulta?correlativo=CM-1/2026` → `200`.
+
+2. **Descarga anónima de adjuntos (SEC-14) — PENDIENTE:**
+   - **Evidencia:** `GET|HEAD /api/adjuntos/{id}/descargar` y `GET /api/adjuntos/{id}/ver` siguen `[AllowAnonymous]` y responden `200` sin token; listar, subir y eliminar adjuntos responden `401`. Como el identificador es secuencial, existe riesgo de acceso directo a objetos (IDOR) sobre documentos de otros trámites.
+   - **Decisión:** no se implementó descarga con token en este sprint; se documenta como riesgo aceptado temporalmente y debe resolverse antes del despliegue en producción (enlace firmado de corta duración o validación de permisos por trámite).
+
+3. **Controladores administrativos sin restricción de rol (SEC-15) — MITIGADO:**
+   - **Evidencia previa:** `jcervantes` (`FUNCIONARIO` + `ADMIN_TRAMITES` secundario) obtenía `200` en `/api/personas`, `/api/usuarios`, `/api/roles`, `/api/ubicaciones` y `/api/tipos-proceso`.
+   - **Corrección:** `RolesController`, `UsuarioRolesController` y `PersonasController` → `ADMIN_SISTEMA`; `UsuariosController` y `UbicacionesController` → lectura `ADMIN_SISTEMA,ADMIN_TRAMITES`, escrituras `ADMIN_SISTEMA`; `TiposProcesoController` → lectura `ADMIN_SISTEMA,ADMIN_TRAMITES,VENTANILLA_UNICA`, escrituras `ADMIN_SISTEMA,ADMIN_TRAMITES`; `InstitucionalController` → lectura para cualquier autenticado, escrituras `ADMIN_SISTEMA`.
+   - **Verificación:** `jcervantes` → `/personas` `403`; tras switch a `ADMIN_TRAMITES` → `/usuarios` `200` y `/personas` `403`; `cargo054` → `/tipos-proceso` `403` y tras switch a `VENTANILLA_UNICA` → `200` (escritura `403`); `admin` → `/personas` y `/roles` `200`. El switch a una oficina no asignada (`22` para `jcervantes`) devuelve `400`.
+   - **Frontend:** la matriz única vive en `frontend/src/config/permissions.js`; los roles secundarios no habilitan rutas ni enlaces de menú.
+
+4. **CORS y AllowedHosts (SEC-16) — MITIGADO PARCIAL:**
+   - **Evidencia:** `Cors:AllowedOrigins` define una lista explícita (`localhost:5173`, `127.0.0.1:5173`, `localhost:3000`). Con `Origin: http://evil.example` la API no devuelve `Access-Control-Allow-Origin`; con `http://localhost:5173` sí lo refleja. Persiste `"AllowedHosts": "*"` en `appsettings.json` y los orígenes aún no se parametrizan por entorno.
+   - **Recomendación:** fijar `AllowedHosts` y `Cors:AllowedOrigins` mediante variables de entorno en producción; nunca usar comodín.
+
+5. **Contraseñas seed y rate limiting (SEC-17) — PENDIENTE:**
+   - **Evidencia:** las cuentas del seed usan `admin123`; `AuthController.Login` no registra intentos fallidos, no aplica retardo progresivo ni bloqueo, y `Jwt:ExpiresInHours = 24`. La política de contraseñas en texto plano ya está documentada en SEC-01.
+   - **Verificación:** contraseña incorrecta → `401` sin token; correcta → `200` con JWT. No existe evidencia de limitación de intentos en el pipeline.
+   - **Recomendación:** combinar con la migración a hash (Paso 3), forzar cambio de clave inicial y añadir rate limiting/lockout antes de exponer la API.
+
+6. **HTTPS y cabeceras de seguridad (SEC-18) — PENDIENTE:**
+   - **Evidencia:** el perfil `http` de `launchSettings.json` publica solo `http://localhost:5000`; `RequireHttpsMetadata = false`; no hay `UseHttpsRedirection`, HSTS, `X-Content-Type-Options`, `X-Frame-Options` ni `Content-Security-Policy`.
+   - **Recomendación:** publicar bajo TLS con certificado institucional, activar redirección HTTPS/HSTS y añadir cabeceras de seguridad en el reverse proxy o en el middleware de la API.
 
 ---
 
@@ -259,6 +328,34 @@ GO
 
 ---
 
+## 3.1 Verificación E2E de seguridad (Sprint 6)
+
+Se añadió `frontend/e2e/sprint6_seguridad_api.spec.js` con 8 casos de solo lectura ejecutados contra la API real (`http://localhost:5000/api`) y usuarios del seed. Resultado: **8/8 en verde**.
+
+| Caso E2E | Resultado | Hallazgo cubierto |
+| :--- | :---: | :--- |
+| 1. Anónimo: consulta pública disponible; 12 endpoints protegidos devuelven `401` | ✅ | SEC-13, SEC-15 |
+| 2. JWT con firma manipulada rechazado (`401`) | ✅ | SEC-08, SEC-13 |
+| 3. Multi-rol: rol activo autoriza; secundarios no escalan (`403`) | ✅ | SEC-15 |
+| 4. Switch de rol a oficina no asignada rechazado (`400`) | ✅ | SEC-15 |
+| 5. Consulta pública parametrizada e inyección SQL (`404`, sin `500` ni stack trace) | ✅ | SEC-12 |
+| 6. Contraseña inválida sin token (`401`) | ✅ | SEC-01, SEC-17 |
+| 7. Adjuntos: listar/subir `401`; descargar/ver `200` (documenta SEC-14) | ✅ | SEC-14 |
+| 8. CORS: origen autorizado reflejado; origen externo sin cabecera | ✅ | SEC-16 |
+
+Comandos ejecutados:
+
+```bash
+dotnet build backend-dotnet/GestionDocumental.Api/GestionDocumental.Api.csproj --nologo   # 0 errores, 0 advertencias
+npm run build                                                                              # build OK
+npx playwright test e2e/sprint6_seguridad_api.spec.js --reporter=list                     # 8/8
+npx playwright test --reporter=list                                                        # 38/39
+```
+
+La suite completa quedó en **38/39**. El único fallo es preexistente y ajeno a este hardening: `sprint5_busqueda_proceso_estado.spec.js` → *«5. Valida autenticación, rango de fechas y alcance por oficina»* (`Expected: 1`, `Received: 6`). No se corrigió por no formar parte del alcance autorizado.
+
+---
+
 ## 4. Checklist para el Despliegue en Servidores de Producción
 
 Para completar el endurecimiento en los servidores finales de la institución, se deben validar los siguientes aspectos de infraestructura:
@@ -268,3 +365,8 @@ Para completar el endurecimiento en los servidores finales de la institución, s
 3. [ ] **Segmentación de Red y Firewall:** Configurar Windows Defender Firewall para que el puerto TCP 1433 admita paquetes entrantes **únicamente** desde la IP estática del servidor de aplicaciones backend.
 4. [ ] **Variables de Entorno para Secretos:** Extraer la clave JWT y las contraseñas de `appsettings.json` hacia variables de entorno seguras del sistema operativo o Azure Key Vault / HashiCorp Vault.
 5. [ ] **Protección de Backups:** Programar el respaldo de base de datos con compresión y clave de cifrado mediante `BACKUP DATABASE ... WITH ENCRYPTION`.
+6. [ ] **Hash de contraseñas y política de accesos (SEC-01 / SEC-17):** Aplicar BCrypt, forzar cambio de contraseñas seed y activar rate limiting/bloqueo de cuentas.
+7. [ ] **Descarga controlada de PDF (SEC-14):** Sustituir las rutas anónimas por enlaces firmados de corta duración o validar permisos por trámite antes de entrega.
+8. [ ] **Configuración de hosts y CORS (SEC-16):** Reemplazar `AllowedHosts: "*"` y fijar `Cors:AllowedOrigins` con los dominios institucionales reales mediante variables de entorno.
+9. [ ] **HTTPS y cabeceras (SEC-18):** Publicar la API bajo TLS, activar HSTS y `X-Content-Type-Options`, `X-Frame-Options` y CSP.
+10. [ ] **Sanitización en Producción (SEC-10):** Verificar con `ASPNETCORE_ENVIRONMENT=Production` que `/swagger` no responde y que `/api/health` no divulga servidor ni base de datos.

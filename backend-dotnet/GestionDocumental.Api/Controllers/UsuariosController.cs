@@ -13,7 +13,7 @@ using GestionDocumental.Api.DTOs.Usuarios;
 
 namespace GestionDocumental.Api.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "ADMIN_SISTEMA,ADMIN_TRAMITES")]
     [ApiController]
     [Route("api/[controller]")]
     public class UsuariosController : ControllerBase
@@ -121,6 +121,7 @@ namespace GestionDocumental.Api.Controllers
             return Ok(ApiResponse<UsuarioListItemDto>.Ok(u));
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateUsuarioDto dto)
         {
@@ -206,6 +207,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateUsuarioDto dto)
         {
@@ -267,6 +269,7 @@ namespace GestionDocumental.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPost("{id}/reset-password")]
         public async Task<IActionResult> ResetPassword(int id, [FromBody] ResetPasswordDto dto)
         {
@@ -293,6 +296,7 @@ namespace GestionDocumental.Api.Controllers
             return Ok(ApiResponse.SuccessResult($"Contraseña restablecida exitosamente para '{usuario.Login ?? "funcionario"}'."));
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -312,6 +316,7 @@ namespace GestionDocumental.Api.Controllers
             return Ok(ApiResponse.SuccessResult($"Personal municipal dado de baja."));
         }
 
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPatch("{id}/reactivar")]
         public async Task<IActionResult> Reactivar(int id)
         {

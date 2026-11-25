@@ -48,6 +48,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Crea una nueva unidad institucional (TUnidad)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPost("unidades")]
         public async Task<IActionResult> CreateUnidad([FromBody] CrearUnidadDto request)
         {
@@ -86,6 +87,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Actualiza una unidad institucional existente (TUnidad)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPut("unidades/{codU:int}")]
         public async Task<IActionResult> UpdateUnidad(short codU, [FromBody] ActualizarUnidadDto request)
         {
@@ -121,6 +123,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Elimina o da de baja lógica a una unidad institucional (TUnidad)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpDelete("unidades/{codU:int}")]
         public async Task<IActionResult> DeleteUnidad(short codU)
         {
@@ -164,6 +167,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Crea un nuevo cargo institucional (TCargo)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPost("cargos")]
         public async Task<IActionResult> CreateCargo([FromBody] CrearCargoDto request)
         {
@@ -203,6 +207,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Actualiza un cargo institucional existente (TCargo)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpPut("cargos/{codCargo:int}")]
         public async Task<IActionResult> UpdateCargo(short codCargo, [FromBody] ActualizarCargoDto request)
         {
@@ -238,6 +243,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Elimina un cargo institucional (TCargo)
         /// </summary>
+        [Authorize(Roles = "ADMIN_SISTEMA")]
         [HttpDelete("cargos/{codCargo:int}")]
         public async Task<IActionResult> DeleteCargo(short codCargo)
         {

@@ -158,15 +158,19 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // Pipeline de Middleware
-app.UseSwagger(c =>
+if (app.Environment.IsDevelopment())
 {
-    c.RouteTemplate = "swagger/{documentName}/swagger.json";
-});
-app.UseSwaggerUI(c =>
-{
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
-    c.RoutePrefix = "swagger";
-});
+    // SEC-10: la documentación interactiva solo se publica en desarrollo.
+    app.UseSwagger(c =>
+    {
+        c.RouteTemplate = "swagger/{documentName}/swagger.json";
+    });
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
+        c.RoutePrefix = "swagger";
+    });
+}
 
 app.UseCors("AppCorsPolicy");
 
@@ -175,7 +179,10 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Redirigir la raíz a la interfaz interactiva de Swagger
-app.MapGet("/", () => Results.Redirect("/swagger"));
+// En desarrollo, la raíz abre Swagger; en producción no se expone la API explorer.
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/", () => Results.Redirect("/swagger"));
+}
 
 app.Run();

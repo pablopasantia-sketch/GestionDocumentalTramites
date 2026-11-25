@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using GestionDocumental.Api.Data;
@@ -12,15 +13,19 @@ namespace GestionDocumental.Api.Controllers
     public class HealthController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        public HealthController(AppDbContext context)
+        public HealthController(AppDbContext context, IWebHostEnvironment env)
         {
             _context = context;
+            _env = env;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetHealth()
         {
+            bool esDesarrollo = _env.IsDevelopment();
+
             try
             {
                 bool canConnect = await _context.Database.CanConnectAsync();
@@ -31,15 +36,15 @@ namespace GestionDocumental.Api.Controllers
                 {
                     status = canConnect ? "OK" : "ERROR",
                     framework = ".NET 8.0 LTS Web API",
-                    environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development",
+                    environment = esDesarrollo ? (_env.EnvironmentName) : "Producción",
                     uptimeSeconds = uptime,
                     database = new
                     {
                         connected = canConnect,
-                        engine = "Microsoft SQL Server 2022 (Docker)",
-                        server = connection.DataSource,
-                        databaseName = connection.Database,
-                        provider = "Microsoft.EntityFrameworkCore.SqlServer",
+                        engine = esDesarrollo ? "Microsoft SQL Server 2022 (Docker)" : "Motor de base de datos institucional",
+                        server = esDesarrollo ? connection.DataSource : "No divulgado",
+                        databaseName = esDesarrollo ? connection.Database : "No divulgado",
+                        provider = esDesarrollo ? "Microsoft.EntityFrameworkCore.SqlServer" : "Proveedor institucional",
                         status = canConnect ? "Conectado" : "Desconectado"
                     },
                     serverTime = DateTime.UtcNow
@@ -56,8 +61,8 @@ namespace GestionDocumental.Api.Controllers
                     database = new
                     {
                         connected = false,
-                        engine = "Microsoft SQL Server 2022",
-                        error = ex.Message,
+                        engine = esDesarrollo ? "Microsoft SQL Server 2022" : "Motor de base de datos institucional",
+                        error = esDesarrollo ? ex.Message : "Error interno de conexión.",
                         status = "Error de conexión"
                     },
                     serverTime = DateTime.UtcNow
