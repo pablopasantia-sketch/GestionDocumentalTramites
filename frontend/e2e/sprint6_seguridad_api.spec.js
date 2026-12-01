@@ -215,7 +215,7 @@ test.describe('Sprint 6 E2E - Seguridad de API y hardening', () => {
     expect(correcta.token).toBeTruthy();
   });
 
-  test('7. PDF: listar y subir exigen JWT; descargar sigue anónimo (SEC-14 pendiente)', async ({ request }) => {
+  test('7. PDF: listar, subir, descargar y ver exigen JWT (SEC-14)', async ({ request }) => {
     const listadoAnonimo = await request.get(`${API_URL}/tramites/1/adjuntos`);
     expect(listadoAnonimo.status()).toBe(401);
 
@@ -224,15 +224,12 @@ test.describe('Sprint 6 E2E - Seguridad de API y hardening', () => {
     });
     expect(subidaAnonima.status()).toBe(401);
 
-    // SEC-14 (hallazgo pendiente): la descarga y el visor siguen siendo anónimos.
-    // El test documenta el comportamiento actual; debe invertirse a 401 cuando
-    // se implemente el enlace con token de acceso controlado.
+    // SEC-14 corregido: la descarga y el visor ahora exigen autenticación.
     const descarga = await request.get(`${API_URL}/adjuntos/1/descargar`);
-    expect(descarga.status(), 'SEC-14: la descarga todavía no exige token').toBe(200);
-    expect(descarga.headers()['content-type']).toContain('application/pdf');
+    expect(descarga.status(), 'SEC-14: la descarga exige token').toBe(401);
 
     const visor = await request.get(`${API_URL}/adjuntos/1/ver`);
-    expect(visor.status(), 'SEC-14: el visor todavía no exige token').toBe(200);
+    expect(visor.status(), 'SEC-14: el visor exige token').toBe(401);
   });
 
   test('8. CORS: solo se reflejan orígenes autorizados', async ({ request }) => {

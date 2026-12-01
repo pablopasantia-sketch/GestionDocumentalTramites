@@ -411,6 +411,33 @@ export const institucionalService = {
 };
 
 // Servicios de Documentos Digitales y Adjuntos PDF (RF-07)
+const nombreDesdeContentDisposition = (disposition, fallback = 'documento.pdf') => {
+  if (!disposition) return fallback;
+
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  if (utf8?.[1]) {
+    try {
+      return decodeURIComponent(utf8[1]);
+    } catch {
+      return utf8[1];
+    }
+  }
+
+  const ascii = /filename="?([^";]+)"?/i.exec(disposition);
+  return ascii?.[1] || fallback;
+};
+
+const guardarBlob = (blob, nombre) => {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre || 'documento.pdf';
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+};
+
 export const adjuntosService = {
   upload: async (tramiteId, formData) => {
     const response = await api.post(`/tramites/${tramiteId}/adjuntos`, formData, {
@@ -428,8 +455,36 @@ export const adjuntosService = {
     const response = await api.delete(`/adjuntos/${id}`);
     return response.data;
   },
-  getDownloadUrl: (id) => `${API_BASE_URL}/adjuntos/${id}/descargar`,
-  getViewUrl: (id) => `${API_BASE_URL}/adjuntos/${id}/ver`
+  // SEC-14: descarga autenticada con JWT (no usa enlaces públicos).
+  descargar: async (id, nombreSugerido) => {
+    const response = await api.get(`/adjuntos/${id}/descargar`, {
+      responseType: 'blob',
+      timeout: 60000
+    });
+    const nombre = nombreDesdeContentDisposition(
+      response.headers['content-disposition'],
+      nombreSugerido || 'documento.pdf'
+    );
+    guardarBlob(response.data, nombre);
+  },
+  // SEC-14: previsualización autenticada; el PDF se abre desde un blob local.
+  ver: async (id) => {
+    const response = await api.get(`/adjuntos/${id}/ver`, {
+      responseType: 'blob',
+      timeout: 60000
+    });
+    const blob = new Blob([response.data], {
+      type: response.headers['content-type'] || 'application/pdf'
+    });
+    const url = URL.createObjectURL(blob);
+    // El blob es local y del mismo origen; se abre en una pestaña nueva.
+    // (no usar 'noopener': en ese caso window.open devuelve null y siempre descargaría).
+    const ventana = window.open(url, '_blank');
+    if (!ventana) {
+      guardarBlob(blob, `adjunto-${id}.pdf`);
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
 };
 
 export default api;

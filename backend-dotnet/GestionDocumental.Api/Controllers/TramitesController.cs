@@ -40,6 +40,22 @@ namespace GestionDocumental.Api.Controllers
         }
 
         /// <summary>
+        /// SEC-08: resuelve la ubicación orgánica activa del JWT sin asumir una por defecto.
+        /// Si el claim falta o es inválido, devuelve 401 para no operar con una ubicación ajena.
+        /// </summary>
+        private IActionResult? ResolverUbicacion(out int ubicacionId)
+        {
+            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
+            if (!int.TryParse(ubiClaim, out ubicacionId) || ubicacionId <= 0)
+            {
+                ubicacionId = 0;
+                return Unauthorized(ApiResponse.ErrorResult("No se pudo identificar la ubicación orgánica del usuario autenticado."));
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Consulta pública de trámite por Hoja de Ruta / Correlativo (RF-09.1)
         /// Sin autenticación requerida para acceso ciudadano transparente
         /// </summary>
@@ -349,9 +365,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubicacionId <= 0) ubicacionId = 1;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             try
             {
@@ -388,9 +403,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubicacionId <= 0) ubicacionId = 1;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             string? otrosDestJson = null;
             if (dto.OtrosDestinatarios != null && dto.OtrosDestinatarios.Count > 0)
@@ -455,9 +469,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubicacionId <= 0) ubicacionId = 1;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             var outNuevoMovimientoId = new SqlParameter("@NuevoMovimientoId", SqlDbType.Int) { Direction = ParameterDirection.Output };
 
@@ -502,9 +515,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubicacionId <= 0) ubicacionId = 1;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             var outNuevoMovimientoId = new SqlParameter("@NuevoMovimientoId", SqlDbType.Int) { Direction = ParameterDirection.Output };
 
@@ -967,9 +979,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubicacionId <= 0) ubicacionId = 3; // 3: Ventanilla Única
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             var outNuevoId = new SqlParameter("@NuevoTramiteId", SqlDbType.Int) { Direction = ParameterDirection.Output };
             var outNumeroCorrelativo = new SqlParameter("@NumeroCorrelativo", SqlDbType.VarChar, 50) { Direction = ParameterDirection.Output };
@@ -1068,9 +1079,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubiClaim == null || ubicacionId <= 0) ubicacionId = 3;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             try
             {
@@ -1118,9 +1128,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubiClaim == null || ubicacionId <= 0) ubicacionId = 3;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             try
             {
@@ -1161,9 +1170,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubiClaim == null || ubicacionId <= 0) ubicacionId = 3;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             try
             {
@@ -1204,9 +1212,8 @@ namespace GestionDocumental.Api.Controllers
             var errorUsuario = ResolverUsuario(out int userId);
             if (errorUsuario != null) return errorUsuario;
 
-            var ubiClaim = User.FindFirst("ubicacionOrgId")?.Value;
-            int.TryParse(ubiClaim, out int ubicacionId);
-            if (ubiClaim == null || ubicacionId <= 0) ubicacionId = 3;
+            var errorUbicacion = ResolverUbicacion(out int ubicacionId);
+            if (errorUbicacion != null) return errorUbicacion;
 
             try
             {

@@ -109,7 +109,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials();
+              .AllowCredentials()
+              // SEC-14: permite al frontend leer el nombre seguro del adjunto descargado.
+              .WithExposedHeaders("Content-Disposition");
     });
 });
 

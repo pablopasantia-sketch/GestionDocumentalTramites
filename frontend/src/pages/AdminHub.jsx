@@ -47,11 +47,6 @@ import AdminTramitesHub from './AdminTramitesHub';
 export default function AdminHub() {
   const { user: currentUser, activeRole } = useAuth();
 
-  // Si el rol activo es Administrador de Trámites, se muestra el Hub de Supervisión de Trámites
-  if (activeRole?.rol_codigo === 'ADMIN_TRAMITES') {
-    return <AdminTramitesHub />;
-  }
-
   const [activeTab, setActiveTab] = useState('personas'); // 'personas' | 'usuarios' | 'roles' | 'estructura' | 'tipos_externos'
   const [estructuraSubTab, setEstructuraSubTab] = useState('unidades'); // 'unidades' | 'cargos'
   const [catalogosRefreshKey, setCatalogosRefreshKey] = useState(0);
@@ -829,6 +824,12 @@ export default function AdminHub() {
     const full = `${u.codigo} ${u.nombre} ${u.sigla || ''} ${u.padre_nombre || ''}`.toLowerCase();
     return full.includes(searchTerm.toLowerCase());
   });
+
+  // FE-CR-05: el retorno condicional va después de TODOS los hooks para respetar
+  // las Rules of Hooks (no puede cambiar el orden de hooks entre renders).
+  if (activeRole?.rol_codigo === 'ADMIN_TRAMITES') {
+    return <AdminTramitesHub />;
+  }
 
   return (
     <div style={{ maxWidth: '1200px', margin: '1.5rem auto', padding: '0 1rem' }}>

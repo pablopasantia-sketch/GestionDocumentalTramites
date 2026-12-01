@@ -28,7 +28,7 @@ namespace GestionDocumental.Api.Controllers
         private static UsuarioListItemDto MapUsuario(SqlDataReader reader) => new UsuarioListItemDto
         {
             Id = reader.GetSafeInt32("id"),
-            PersonaId = reader.GetSafeInt32("id"),
+            PersonaId = reader.GetSafeInt32("persona_id"),
             Login = reader.GetNullableString("login"),
             Cargo = reader.GetNullableString("cargo"),
             Activo = reader.GetSafeBoolean("activo"),
@@ -326,27 +326,22 @@ namespace GestionDocumental.Api.Controllers
                 {
                     Id = reader.GetSafeInt32("id"),
                     Login = reader.GetNullableString("login"),
-                    Cargo = reader.GetNullableString("cargo")
+                    Activo = reader.GetSafeBoolean("activo")
                 },
                 new SqlParameter("@Id", SqlDbType.Int) { Value = id }
             );
 
             if (usuario == null) return NotFound(ApiResponse.ErrorResult("Personal municipal no encontrado."));
 
+            if (usuario.Activo)
+            {
+                return Ok(ApiResponse.SuccessResult($"El personal municipal '{usuario.Login ?? "funcionario"}' ya se encuentra activo."));
+            }
+
+            // SP específico: solo cambia activo = 1; nunca sobrescribe datos personales.
             await _sp.ExecuteNonQueryAsync(
-                "dbo.usp_Usuarios_Actualizar",
-                new SqlParameter("@Id", SqlDbType.Int) { Value = id },
-                new SqlParameter("@PersonaId", SqlDbType.Int) { Value = DBNull.Value },
-                new SqlParameter("@Login", SqlDbType.NVarChar, 50) { Value = (object?)usuario.Login ?? DBNull.Value },
-                new SqlParameter("@Cargo", SqlDbType.NVarChar, 100) { Value = (object?)usuario.Cargo ?? DBNull.Value },
-                new SqlParameter("@Activo", SqlDbType.Bit) { Value = true },
-                new SqlParameter("@Nombres", SqlDbType.VarChar, 50) { Value = DBNull.Value },
-                new SqlParameter("@Apellidos", SqlDbType.VarChar, 50) { Value = DBNull.Value },
-                new SqlParameter("@Direccion", SqlDbType.VarChar, 50) { Value = DBNull.Value },
-                new SqlParameter("@Cel", SqlDbType.Int) { Value = DBNull.Value },
-                new SqlParameter("@Email", SqlDbType.VarChar, 50) { Value = DBNull.Value },
-                new SqlParameter("@CodU", SqlDbType.SmallInt) { Value = DBNull.Value },
-                new SqlParameter("@CodCargo", SqlDbType.SmallInt) { Value = DBNull.Value }
+                "dbo.usp_Usuarios_Reactivar",
+                new SqlParameter("@Id", SqlDbType.Int) { Value = id }
             );
 
             return Ok(ApiResponse.SuccessResult($"Personal municipal '{usuario.Login ?? "funcionario"}' reactivado exitosamente."));

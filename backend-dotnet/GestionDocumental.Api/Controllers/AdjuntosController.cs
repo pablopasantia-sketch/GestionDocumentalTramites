@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using Microsoft.Net.Http.Headers;
 using GestionDocumental.Api.Data;
 using GestionDocumental.Api.DTOs.Adjuntos;
 using GestionDocumental.Api.DTOs.Common;
@@ -52,6 +53,67 @@ namespace GestionDocumental.Api.Controllers
             public int SubidoPor { get; set; }
             public bool Activo { get; set; }
             public DateTime CreatedAt { get; set; }
+        }
+
+        /// <summary>
+        /// SEC-14: sanea el nombre original para evitar header injection y nombres vacíos.
+        /// </summary>
+        private static string SanitizeFileName(string? nombreOriginal)
+        {
+            if (string.IsNullOrWhiteSpace(nombreOriginal))
+            {
+                return "documento.pdf";
+            }
+
+            var limpio = new string(nombreOriginal
+                .Where(c => !char.IsControl(c) && c != '"' && c != '\\' && c != '/' && c != ':' && c != ';' && c != '\r' && c != '\n')
+                .ToArray())
+                .Trim();
+
+            if (string.IsNullOrWhiteSpace(limpio) || limpio == "." || limpio == "..")
+            {
+                return "documento.pdf";
+            }
+
+            return limpio.Length > 200 ? limpio[..200] : limpio;
+        }
+
+        /// <summary>
+        /// SEC-14: resuelve la ruta física del adjunto y garantiza que permanezca dentro
+        /// del directorio permitido (Uploads/adjuntos). Devuelve null ante path traversal.
+        /// </summary>
+        private string? ResolveRutaAdjunto(string? rutaArchivo)
+        {
+            if (string.IsNullOrWhiteSpace(rutaArchivo))
+            {
+                return null;
+            }
+
+            var baseDir = Path.GetFullPath(GetUploadDirectory());
+            var candidato = Path.IsPathRooted(rutaArchivo)
+                ? rutaArchivo
+                : Path.Combine(baseDir, rutaArchivo);
+
+            string rutaFisica;
+            try
+            {
+                rutaFisica = Path.GetFullPath(candidato);
+            }
+            catch (Exception)
+            {
+                // Rutas con caracteres inválidos se rechazan sin exponer detalles.
+                return null;
+            }
+
+            var baseConSeparador = baseDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? baseDir
+                : baseDir + Path.DirectorySeparatorChar;
+
+            var dentroDelDirectorio =
+                string.Equals(rutaFisica, baseDir, StringComparison.OrdinalIgnoreCase) ||
+                rutaFisica.StartsWith(baseConSeparador, StringComparison.OrdinalIgnoreCase);
+
+            return dentroDelDirectorio ? rutaFisica : null;
         }
 
         /// <summary>
@@ -192,7 +254,7 @@ namespace GestionDocumental.Api.Controllers
         /// <summary>
         /// Descargar archivo PDF con su nombre original (RF-07.2)
         /// </summary>
-        [AllowAnonymous]
+        [Authorize]
         [HttpGet("api/adjuntos/{id}/descargar")]
         [HttpHead("api/adjuntos/{id}/descargar")]
         public async Task<IActionResult> DescargarAdjunto(int id)
@@ -214,19 +276,27 @@ namespace GestionDocumental.Api.Controllers
                 return NotFound(ApiResponse.ErrorResult("Documento PDF no encontrado."));
             }
 
-            if (!System.IO.File.Exists(adjunto.RutaArchivo))
+            var rutaFisica = ResolveRutaAdjunto(adjunto.RutaArchivo);
+            if (rutaFisica == null || !System.IO.File.Exists(rutaFisica))
             {
                 return NotFound(ApiResponse.ErrorResult("El archivo físico no fue localizado en el servidor."));
             }
 
-            var stream = new FileStream(adjunto.RutaArchivo, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return File(stream, "application/pdf", adjunto.NombreOriginal);
+            var nombreSeguro = SanitizeFileName(adjunto.NombreOriginal);
+            Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
+            {
+                FileName = nombreSeguro,
+                FileNameStar = nombreSeguro
+            }.ToString();
+
+            var stream = new FileStream(rutaFisica, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return File(stream, "application/pdf");
         }
 
         /// <summary>
         /// Visualizar archivo PDF en línea en el navegador (inline preview)
         /// </summary>
-        [AllowAnonymous]
+        [Authorize]
         [HttpGet("api/adjuntos/{id}/ver")]
         [HttpHead("api/adjuntos/{id}/ver")]
         public async Task<IActionResult> VerAdjunto(int id)
@@ -248,13 +318,20 @@ namespace GestionDocumental.Api.Controllers
                 return NotFound(ApiResponse.ErrorResult("Documento PDF no encontrado."));
             }
 
-            if (!System.IO.File.Exists(adjunto.RutaArchivo))
+            var rutaFisica = ResolveRutaAdjunto(adjunto.RutaArchivo);
+            if (rutaFisica == null || !System.IO.File.Exists(rutaFisica))
             {
                 return NotFound(ApiResponse.ErrorResult("El archivo físico no fue localizado en el servidor."));
             }
 
-            var stream = new FileStream(adjunto.RutaArchivo, FileMode.Open, FileAccess.Read, FileShare.Read);
-            Response.Headers.Append("Content-Disposition", $"inline; filename=\"{adjunto.NombreOriginal}\"");
+            var nombreSeguro = SanitizeFileName(adjunto.NombreOriginal);
+            Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline")
+            {
+                FileName = nombreSeguro,
+                FileNameStar = nombreSeguro
+            }.ToString();
+
+            var stream = new FileStream(rutaFisica, FileMode.Open, FileAccess.Read, FileShare.Read);
             return File(stream, "application/pdf");
         }
 

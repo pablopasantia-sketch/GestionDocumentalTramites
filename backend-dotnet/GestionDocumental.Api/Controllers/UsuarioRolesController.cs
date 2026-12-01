@@ -95,32 +95,23 @@ namespace GestionDocumental.Api.Controllers
         [HttpPatch("{id}/principal")]
         public async Task<IActionResult> SetPrincipal(int id)
         {
-            // Primero obtener la asignación para conocer el usuarioId
+            // Resolver la asignación por su ID para conocer el usuario dueño real.
             var asignacion = await _sp.QueryFirstOrDefaultAsync(
-                "dbo.usp_UsuarioRoles_Listar",
+                "dbo.usp_UsuarioRoles_ObtenerPorId",
                 reader => new { Id = reader.GetSafeInt32("id"), UsuarioId = reader.GetSafeInt32("usuario_id") },
-                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = DBNull.Value }
+                new SqlParameter("@Id", SqlDbType.Int) { Value = id }
             );
 
-            // También podemos buscar directamente
+            if (asignacion == null || asignacion.UsuarioId <= 0)
+            {
+                return NotFound(ApiResponse.ErrorResult("Asignación de rol no encontrada."));
+            }
+
             try
             {
-                // Buscar usuario_id del registro
-                int? usuarioId = await _sp.ExecuteScalarAsync<int?>(
-                    "dbo.usp_UsuarioRoles_Listar",
-                    new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = DBNull.Value }
-                );
-
-                // Ejecutar SetPrincipal
-                var asig = await _sp.QueryFirstOrDefaultAsync(
-                    "dbo.usp_UsuarioRoles_Listar",
-                    MapUsuarioRol,
-                    new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = DBNull.Value }
-                );
-
                 await _sp.ExecuteNonQueryAsync(
                     "dbo.usp_UsuarioRoles_SetPrincipal",
-                    new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = asig?.UsuarioId ?? 1 },
+                    new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = asignacion.UsuarioId },
                     new SqlParameter("@UsuarioRolId", SqlDbType.Int) { Value = id }
                 );
 

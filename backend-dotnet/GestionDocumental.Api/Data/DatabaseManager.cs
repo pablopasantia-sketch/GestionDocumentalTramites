@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -57,15 +58,26 @@ namespace GestionDocumental.Api.Data
 
         public async Task<bool> EnsureDatabaseExistsAsync()
         {
+            // SEC: el nombre de la base se usa en SQL dinámico; validar estrictamente.
+            if (!Regex.IsMatch(_databaseName, @"^[A-Za-z0-9_]+$"))
+            {
+                throw new ArgumentException(
+                    $"Nombre de base de datos inválido: solo se permiten letras, números y guiones bajos (recibido: '{_databaseName}').",
+                    nameof(_databaseName));
+            }
+
             using var conn = GetMasterConnection();
             await conn.OpenAsync();
 
-            var sql = $@"
-                IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '{_databaseName}')
+            const string sql = @"
+                IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = @DatabaseName)
                 BEGIN
-                    CREATE DATABASE [{_databaseName}];
+                    DECLARE @db sysname = @DatabaseName;
+                    DECLARE @sql nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@db);
+                    EXEC sp_executesql @sql;
                 END";
             using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.Add(new SqlParameter("@DatabaseName", SqlDbType.NVarChar, 128) { Value = _databaseName });
             await cmd.ExecuteNonQueryAsync();
             return true;
         }
@@ -278,6 +290,16 @@ namespace GestionDocumental.Api.Data
         /// </summary>
         public async Task MigrateResetAsync()
         {
+            // SEC: operación destructiva; solo permitida en Development explícito.
+            var entorno = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                          ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+
+            if (!string.Equals(entorno, "Development", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "migrate:reset está bloqueado: la variable ASPNETCORE_ENVIRONMENT debe ser 'Development' para ejecutar una operación destructiva sobre la base de datos.");
+            }
+
             Console.WriteLine("\n============================================================");
             Console.WriteLine($"⚠️  RESETEANDO BASE DE DATOS: {_databaseName}");
             Console.WriteLine("============================================================");

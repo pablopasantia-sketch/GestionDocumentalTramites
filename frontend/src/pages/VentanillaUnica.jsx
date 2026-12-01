@@ -1920,27 +1920,26 @@ export default function VentanillaUnica() {
                           </span>
                         </div>
                         <div style={{ display: 'flex', gap: '6px' }}>
-                          <a
-                            href={adjuntosService.getViewUrl(adj.id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => adjuntosService.ver(adj.id).catch(() => alert('No se pudo abrir el documento PDF.'))}
                             className="btn btn-outline-secondary btn-sm"
                             style={{ padding: '2px 8px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }}
                             title="Previsualizar PDF en el navegador"
                           >
                             <ExternalLink size={12} />
                             <span>Ver</span>
-                          </a>
-                          <a
-                            href={adjuntosService.getDownloadUrl(adj.id)}
-                            download={adj.nombre_original}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => adjuntosService.descargar(adj.id, adj.nombre_original).catch(() => alert('No se pudo descargar el documento PDF.'))}
                             className="btn btn-outline-primary btn-sm"
                             style={{ padding: '2px 8px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }}
                             title="Descargar archivo PDF original"
                           >
                             <Download size={12} />
                             <span>Descargar</span>
-                          </a>
+                          </button>
                         </div>
                       </div>
                     ))}

@@ -19,7 +19,8 @@ Sistema institucional de control, seguimiento y trazabilidad de expedientes, cor
 
 - **Docker** (v24+ o Docker Desktop) y **Docker Compose** (v2+).
 - **.NET 8 SDK** instalado localmente (`dotnet --version` >= 8.0.x).
-- **Node.js** (v18+ o v20+) y **npm**.
+- **Node.js 24 LTS** (recomendado y verificado con 24.19.0) y **npm** (>= 10).
+  - Mínimo requerido por Vite 8: `^20.19.0 || >=22.12.0`. Con Node 18 o versiones anteriores de Node 20 el build del frontend puede fallar.
 
 ---
 
@@ -98,8 +99,10 @@ Abre otra terminal y navega al directorio `frontend`:
 ```bash
 cd frontend
 
-# Instalar dependencias si es la primera vez
-npm install
+# Instalar dependencias exactas del lockfile (recomendado en entornos limpios)
+npm ci
+
+# Alternativa al actualizar dependencias: npm install
 
 # Iniciar servidor de desarrollo Vite
 npm run dev

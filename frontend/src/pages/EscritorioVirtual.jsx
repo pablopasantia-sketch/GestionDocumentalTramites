@@ -1929,25 +1929,24 @@ export default function EscritorioVirtual() {
                               </div>
                             </div>
                             <div style={{ display: 'flex', gap: '0.4rem' }}>
-                              <a
-                                href={adjuntosService.getViewUrl(adj.id)}
-                                target="_blank"
-                                rel="noreferrer"
+                              <button
+                                type="button"
+                                onClick={() => adjuntosService.ver(adj.id).catch(() => alert('No se pudo abrir el documento PDF.'))}
                                 className="btn btn-secondary btn-sm"
                                 style={{ padding: '4px 8px', fontSize: '0.75rem' }}
                               >
                                 <ExternalLink size={12} />
                                 <span>Ver</span>
-                              </a>
-                              <a
-                                href={adjuntosService.getDownloadUrl(adj.id)}
-                                download
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => adjuntosService.descargar(adj.id, adj.nombre_original).catch(() => alert('No se pudo descargar el documento PDF.'))}
                                 className="btn btn-primary btn-sm"
                                 style={{ padding: '4px 8px', fontSize: '0.75rem' }}
                               >
                                 <Download size={12} />
                                 <span>Descargar</span>
-                              </a>
+                              </button>
                             </div>
                           </div>
                         ))}
