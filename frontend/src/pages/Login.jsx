@@ -102,7 +102,7 @@ export default function Login() {
                 id="username"
                 type="text"
                 className="form-control"
-                placeholder="Ej. admin o mfernandez"
+                placeholder="Usuario"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"

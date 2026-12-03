@@ -1,0 +1,27 @@
+Ventanilla unica:
+    usuario: admin
+    contraseña: Cms2026!admin#
+
+Primer destino: presidencia:
+    usuario: jcervantes
+    contraseña: Cms2026!jcervantes#
+
+Segundo destino: Secretario Juridico:
+    usuario: cargo023
+    contraseña: Cms2026!cargo023#
+
+Tercer destino: Comisión Autonómica y Legislativa Municipal:
+    usuario: cargo024
+    contraseña: Cms2026!cargo024#
+
+Cuarto destino: Pleno del Concejo Municipal:
+    usuario: oaguilar
+    contraseña: Cms2026!oaguilar#
+
+Quinto destino: Presidencia
+    usuario: jcervantes
+    contraseña: Cms2026!jcervantes#
+
+Sexto destino: Secretaría General del Concejo Municipal:
+    usuario: mavendano
+    contraseña: Cms2026!mavendano#
