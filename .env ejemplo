@@ -1,0 +1,3 @@
+MSSQL_SA_PASSWORD='TuContrasena'
+ConnectionStrings__DefaultConnection='Server=127.0.0.1,1433;Database=DB_TRAMITES_EXTERNOS;User Id=sa;Password=tucontrasena;TrustServerCertificate=True;MultipleActiveResultSets=True;Encrypt=False;'
+Jwt__Key='tujwt'
