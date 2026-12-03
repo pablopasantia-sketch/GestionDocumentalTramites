@@ -189,7 +189,7 @@ El control de acceso se resolvió con atributos `[Authorize]` en los controlador
    - **Recomendación:** fijar `AllowedHosts` y `Cors:AllowedOrigins` mediante variables de entorno en producción; nunca usar comodín.
 
 5. **Contraseñas seed y rate limiting (SEC-17) — PENDIENTE:**
-   - **Evidencia:** las cuentas del seed usan `admin123`; `AuthController.Login` no registra intentos fallidos, no aplica retardo progresivo ni bloqueo, y `Jwt:ExpiresInHours = 24`. La política de contraseñas en texto plano ya está documentada en SEC-01.
+   - **Evidencia:** las cuentas del seed usan una contraseña única por login (`Cms2026!<login>#`) pero siguen almacenadas en texto plano; `AuthController.Login` no registra intentos fallidos, no aplica retardo progresivo ni bloqueo, y `Jwt:ExpiresInHours = 24`. La política de contraseñas en texto plano ya está documentada en SEC-01.
    - **Verificación:** contraseña incorrecta → `401` sin token; correcta → `200` con JWT. No existe evidencia de limitación de intentos en el pipeline.
    - **Recomendación:** combinar con la migración a hash (Paso 3), forzar cambio de clave inicial y añadir rate limiting/lockout antes de exponer la API.
 

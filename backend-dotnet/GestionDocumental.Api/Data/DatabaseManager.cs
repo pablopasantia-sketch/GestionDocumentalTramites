@@ -369,15 +369,14 @@ namespace GestionDocumental.Api.Data
                 SET IDENTITY_INSERT dbo.roles OFF;";
             using (var cmd = new SqlCommand(rolesSql, conn)) await cmd.ExecuteNonQueryAsync();
 
-            var hash = "admin123";
-
             // 2. Tablas Institucionales (Sprint 2 - DB_TRAMITES_EXTERNOS)
             Console.WriteLine("🔹 Sembrando Unidades, Cargos y Personal Municipal (DB_TRAMITES_EXTERNOS)...");
             var instSql = @"
-                -- Garantizar contraseñas en texto plano institucional
-                UPDATE dbo.TEmpleados 
-                SET password_hash = 'admin123' 
-                WHERE login IS NOT NULL AND (password_hash LIKE '$2a$%' OR password_hash LIKE '$2b$%' OR password_hash LIKE '$2y$%');
+                -- Normalizar contraseñas genéricas heredadas, preservando las ya personalizadas.
+                UPDATE dbo.TEmpleados
+                SET password_hash = 'Cms2026!' + login + '#'
+                WHERE login IS NOT NULL
+                  AND (password_hash IS NULL OR LTRIM(RTRIM(password_hash)) = '' OR password_hash = 'admin123');
                 -- TUnidad (Catálogo Institucional de Unidades)
                 IF NOT EXISTS (SELECT 1 FROM dbo.TUnidad WHERE CodU = 1)
                     INSERT INTO dbo.TUnidad (CodU, NombU, Activo) VALUES (1, 'DIRECCION GENERAL EJECUTIVA', 1);
@@ -433,22 +432,22 @@ namespace GestionDocumental.Api.Data
                 -- TEmpleados (Personal Municipal y Cuentas de Acceso al Sistema)
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 1000001)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (1000001, 'DEL SISTEMA', 'ADMINISTRADOR', 'CMS - Administración Central', 70000001, 'admin@cms.gob.bo', 1, 'admin', @hash, NULL, NULL, NULL);
+                    VALUES (1000001, 'DEL SISTEMA', 'ADMINISTRADOR', 'CMS - Administración Central', 70000001, 'admin@cms.gob.bo', 1, 'admin', 'Cms2026!admin#', NULL, NULL, NULL);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 2000002)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (2000002, 'FERNANDEZ ROJAS', 'MARIA', 'Av. Hernando Siles #123', 70054321, 'mfernandez@gob.bo', 1, 'mfernandez', @hash, 'Responsable de Ventanilla Única', 3, 3);
+                    VALUES (2000002, 'FERNANDEZ ROJAS', 'MARIA', 'Av. Hernando Siles #123', 70054321, 'mfernandez@gob.bo', 1, 'mfernandez', 'Cms2026!mfernandez#', 'Responsable de Ventanilla Única', 3, 3);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 3000003)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (3000003, 'MAMANI QUISPE', 'CARLOS', 'Calle Calvo #456', 70098765, 'cmamani@gob.bo', 1, 'cmamani', @hash, 'Analista de Sistemas', 6, 6);
+                    VALUES (3000003, 'MAMANI QUISPE', 'CARLOS', 'Calle Calvo #456', 70098765, 'cmamani@gob.bo', 1, 'cmamani', 'Cms2026!cmamani#', 'Analista de Sistemas', 6, 6);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 4000004)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (4000004, 'LEAÑO PALENQUE', 'ENRIQUE', 'Plaza 25 de Mayo #1', 71122334, 'eleano@sucre.bo', 1, 'eleano', @hash, 'Director General Ejecutivo', 1, 1);
+                    VALUES (4000004, 'LEAÑO PALENQUE', 'ENRIQUE', 'Plaza 25 de Mayo #1', 71122334, 'eleano@sucre.bo', 1, 'eleano', 'Cms2026!eleano#', 'Director General Ejecutivo', 1, 1);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 5000005)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (5000005, 'CACERES FLORES', 'ANGELA MARIA', 'Calle España #88', 72889900, 'acaceres@sucre.bo', 1, 'acaceres', @hash, 'Técnico de Ventanilla Única', 3, 13);
+                    VALUES (5000005, 'CACERES FLORES', 'ANGELA MARIA', 'Calle España #88', 72889900, 'acaceres@sucre.bo', 1, 'acaceres', 'Cms2026!acaceres#', 'Técnico de Ventanilla Única', 3, 13);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 6000006)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
-                    VALUES (6000006, 'SANCHEZ MENDOZA', 'JUAN CARLOS', 'Av. del Maestro #200', 73456789, 'jsanchez@sucre.bo', 1, 'jsanchez', @hash, 'Asesor Jurídico', 4, 4);
+                    VALUES (6000006, 'SANCHEZ MENDOZA', 'JUAN CARLOS', 'Av. del Maestro #200', 73456789, 'jsanchez@sucre.bo', 1, 'jsanchez', 'Cms2026!jsanchez#', 'Asesor Jurídico', 4, 4);
                 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE CI = 7000007)
                     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo) 
                     VALUES (7000007, 'SAGAS GUZMAN', 'MARIA ELENA', 'Calle Junín #310', 74567890, 'msagas@sucre.bo', 1, NULL, NULL, 'Jefe de Planificación Estratégica', 7, 7);
@@ -464,7 +463,6 @@ namespace GestionDocumental.Api.Data
             ";
             using (var cmd = new SqlCommand(instSql, conn))
             {
-                cmd.Parameters.AddWithValue("@hash", hash);
                 await cmd.ExecuteNonQueryAsync();
             }
 
@@ -822,13 +820,13 @@ namespace GestionDocumental.Api.Data
             using (var cmd = new SqlCommand(tramitesSeedSql, conn)) await cmd.ExecuteNonQueryAsync();
 
             Console.WriteLine("\n🎉 ¡Datos iniciales y de prueba sembrados exitosamente en SQL Server!");
-            Console.WriteLine("Credenciales disponibles (Contraseña para todos: admin123):");
-            Console.WriteLine("  • admin      : Administrador General del Sistema y Trámites");
-            Console.WriteLine("  • mfernandez : Encargada de Ventanilla Única");
-            Console.WriteLine("  • acaceres   : Técnico de Ventanilla Única");
-            Console.WriteLine("  • eleano     : Director General Ejecutivo");
-            Console.WriteLine("  • jsanchez   : Asesor Jurídico");
-            Console.WriteLine("  • cmamani    : Analista de Sistemas (Funcionario)");
+            Console.WriteLine("Credenciales disponibles (contraseña única por login: Cms2026!<login>#):");
+            Console.WriteLine("  • admin      : Administrador General del Sistema y Trámites (Cms2026!admin#)");
+            Console.WriteLine("  • mfernandez : Encargada de Ventanilla Única (Cms2026!mfernandez#)");
+            Console.WriteLine("  • acaceres   : Técnico de Ventanilla Única (Cms2026!acaceres#)");
+            Console.WriteLine("  • eleano     : Director General Ejecutivo (Cms2026!eleano#)");
+            Console.WriteLine("  • jsanchez   : Asesor Jurídico (Cms2026!jsanchez#)");
+            Console.WriteLine("  • cmamani    : Analista de Sistemas (Funcionario) (Cms2026!cmamani#)");
             Console.WriteLine("Catálogos sembrados:");
             Console.WriteLine("  • TUnidad    : 10 unidades activas");
             Console.WriteLine("  • TCargo     : 14 cargos oficiales");
@@ -915,9 +913,9 @@ namespace GestionDocumental.Api.Data
                     Console.WriteLine($"   • Total Unidades en TUnidad:    {reader["TotalUnidades"]}");
                     Console.WriteLine($"   • Total Ubicaciones Org:        {reader["TotalUbicaciones"]}");
                     Console.WriteLine($"   • Total Cargos en TCargo:       {reader["TotalCargos"]}");
-                    Console.WriteLine($"   • Usuarios automáticos:         {reader["UsuariosAuto"]} (login cargoNNN / admin123)");
+                    Console.WriteLine($"   • Usuarios automáticos:         {reader["UsuariosAuto"]} (login cargoNNN / Cms2026!cargoNNN#)");
                     Console.WriteLine($"   • Cargos sin usuario logueable: {reader["CargosSinLogin"]}");
-                    Console.WriteLine($"   • Usuario Administrador:        {reader["AdminUsuario"]} (Clave: admin123)");
+                    Console.WriteLine($"   • Usuario Administrador:        {reader["AdminUsuario"]} (Clave: Cms2026!admin#)");
                     Console.WriteLine("============================================================\n");
                 }
             }

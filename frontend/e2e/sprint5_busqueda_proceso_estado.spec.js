@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { passwordPara } from './helpers/credenciales';
 
 const API_URL = 'http://localhost:5000/api';
 const CORRELATIVO_BASE = 'CM-1/2026';
@@ -12,7 +13,7 @@ async function ingresarComoAdminTramites(page) {
   await expect(page.locator('h1')).toContainText('Acceso Institucional');
 
   await page.fill('#username', 'admin');
-  await page.fill('#password', 'admin123');
+  await page.fill('#password', passwordPara('admin'));
   await page.click('button[type="submit"]');
   await page.waitForURL('**/');
 
@@ -212,7 +213,7 @@ test.describe('Sprint 5 API - Búsqueda por Proceso y Estado/Fechas', () => {
 
     // 5.2 Token ADMIN_TRAMITES para consultas globales
     const loginAdmin = await request.post(`${API_URL}/auth/login`, {
-      data: { login: 'admin', password: 'admin123' }
+      data: { login: 'admin', password: passwordPara('admin') }
     });
     expect(loginAdmin.ok()).toBeTruthy();
     const tokenAdmin = (await loginAdmin.json()).data.token;
@@ -242,7 +243,7 @@ test.describe('Sprint 5 API - Búsqueda por Proceso y Estado/Fechas', () => {
     // 5.3 Un usuario no administrador queda limitado a su ubicación orgánica,
     // incluso si intenta forzar otra oficina mediante query string.
     const loginFuncionario = await request.post(`${API_URL}/auth/login`, {
-      data: { login: 'jcervantes', password: 'admin123' }
+      data: { login: 'jcervantes', password: passwordPara('jcervantes') }
     });
     expect(loginFuncionario.ok()).toBeTruthy();
     const tokenFuncionario = (await loginFuncionario.json()).data.token;

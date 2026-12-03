@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createHmac } from 'node:crypto';
+import { passwordPara } from './helpers/credenciales';
 
 // =============================================================================
 // E2E — Sprint 6: auditoría integral / seguridad de la API REST.
@@ -22,11 +23,10 @@ import { createHmac } from 'node:crypto';
 
 const API_URL = 'http://localhost:5000/api';
 const CORRELATIVO_BASE = 'CM-1/2026';
-const PASSWORD_SEED = 'admin123';
 // SEC-04: la API exige la clave JWT desde el entorno; el test la usa para firmar un token válido.
 const JWT_SECRET = process.env.Jwt__Key;
 
-async function login(request, loginUsuario, password = PASSWORD_SEED) {
+async function login(request, loginUsuario, password = passwordPara(loginUsuario)) {
   const response = await request.post(`${API_URL}/auth/login`, {
     data: { login: loginUsuario, password },
   });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { passwordPara } from './helpers/credenciales';
 
 test.describe('Sprint 1 E2E - Módulo de Administración de Sistemas', () => {
 
@@ -13,7 +14,7 @@ test.describe('Sprint 1 E2E - Módulo de Administración de Sistemas', () => {
     await expect(page.locator('h1')).toContainText('Acceso Institucional');
 
     await page.fill('#username', 'admin');
-    await page.fill('#password', 'admin123');
+    await page.fill('#password', passwordPara('admin'));
     await page.click('button[type="submit"]');
 
     // Esperar redirección tras login exitoso

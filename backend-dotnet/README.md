@@ -95,7 +95,7 @@ El servidor estará escuchando en:
 El sistema utiliza autenticación **JWT Bearer**. Para probar en Swagger:
 1. Realizar una petición a `POST /api/auth/login` con:
    - **Usuario:** `admin`
-   - **Contraseña:** `admin123`
+   - **Contraseña:** `Cms2026!admin#`
 2. Copiar el token generado en `data.token`.
 3. Hacer clic en el botón superior verde **Authorize** en Swagger e ingresar `Bearer {tu_token}`.
 

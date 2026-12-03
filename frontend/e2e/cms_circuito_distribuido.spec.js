@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { DESTINATARIO_FINAL_DEFAULT } from '../src/utils/flujoExterno';
+import { passwordPara } from './helpers/credenciales';
 
 // =============================================================================
 // E2E — Circuito externo distribuido del Concejo Municipal de Sucre
@@ -46,7 +47,7 @@ test.describe('Circuito externo distribuido CMS', () => {
 
     await expect(page.locator('#username')).toBeVisible({ timeout: 15000 });
     await page.fill('#username', username);
-    await page.fill('#password', 'admin123');
+    await page.fill('#password', passwordPara(username));
     await page.click('button[type="submit"]');
     await page.waitForURL('**/', { timeout: 20000 });
 
@@ -82,7 +83,7 @@ test.describe('Circuito externo distribuido CMS', () => {
     await page.goto('/login');
     await expect(page.locator('#username')).toBeVisible({ timeout: 15000 });
     await page.fill('#username', 'admin');
-    await page.fill('#password', 'admin123');
+    await page.fill('#password', passwordPara('admin'));
     await page.click('button[type="submit"]');
     await page.waitForURL('**/', { timeout: 20000 });
 

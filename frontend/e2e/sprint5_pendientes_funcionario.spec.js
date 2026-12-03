@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { passwordPara } from './helpers/credenciales';
 
 const API_URL = 'http://localhost:5000/api';
 
@@ -8,7 +9,7 @@ const API_URL = 'http://localhost:5000/api';
  */
 async function crearTramitePendiente(request) {
   const login = await request.post(`${API_URL}/auth/login`, {
-    data: { login: 'jcervantes', password: 'admin123' }
+    data: { login: 'jcervantes', password: passwordPara('jcervantes') }
   });
   expect(login.ok()).toBeTruthy();
   const token = (await login.json()).data.token;
@@ -42,7 +43,7 @@ test.describe('Sprint 5 E2E - Pendientes por Funcionario (RF-12.7)', () => {
     await expect(page.locator('h1')).toContainText('Acceso Institucional');
 
     await page.fill('#username', 'admin');
-    await page.fill('#password', 'admin123');
+    await page.fill('#password', passwordPara('admin'));
     await page.click('button[type="submit"]');
     await page.waitForURL('**/');
 

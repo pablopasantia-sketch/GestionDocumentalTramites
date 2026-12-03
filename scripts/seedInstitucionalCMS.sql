@@ -162,7 +162,7 @@ USING (
         (CAST(20 AS SMALLINT), 'Secretaria del Pleno',                                                     CAST(2  AS SMALLINT)),
         (CAST(21 AS SMALLINT), 'Auxiliar del Pleno',                                                       CAST(2  AS SMALLINT)),
         (CAST(22 AS SMALLINT), 'Encargado de Registro y Revisión de Trámites',                             CAST(2  AS SMALLINT)),
-        (CAST(23 AS SMALLINT), 'Asesor General del Pleno',                                                 CAST(12 AS SMALLINT)),
+        (CAST(23 AS SMALLINT), 'Secretario Jurídico',                                                      CAST(12 AS SMALLINT)),
 
         -- Comisiones Permanentes
         -- 1. Comisión Autonómica y Legislativa Municipal (C.A.L.M.)
@@ -267,9 +267,24 @@ WHEN NOT MATCHED THEN
     VALUES (source.CodCargo, source.NombreC, source.CodU);
 GO
 
+-- El nombre del cargo también se guarda desnormalizado en TEmpleados.
+-- Sincronizarlo para que las cuentas ya creadas reflejen el catálogo vigente.
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+UPDATE dbo.TEmpleados
+SET cargo_nombre = c.NombreC,
+    updated_at = SYSDATETIME()
+FROM dbo.TEmpleados e
+INNER JOIN dbo.TCargo c ON c.CodCargo = e.cod_cargo
+WHERE e.cod_cargo = 23
+  AND ISNULL(e.cargo_nombre, '') <> c.NombreC;
+GO
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 4. ROLES DEL SISTEMA Y USUARIO ADMINISTRADOR CMS (dbo.roles, dbo.TEmpleados, dbo.usuario_roles)
---    Garantiza acceso inmediato con credenciales institucionales: admin / admin123
+--    Credenciales institucionales: admin / Cms2026!admin#
 -- ─────────────────────────────────────────────────────────────────────────────
 PRINT '🔹 Sembrando Roles del Sistema en dbo.roles...';
 
@@ -312,13 +327,17 @@ SET QUOTED_IDENTIFIER ON;
 IF NOT EXISTS (SELECT 1 FROM dbo.TEmpleados WHERE login = 'admin' OR CI = 1000001)
 BEGIN
     INSERT INTO dbo.TEmpleados (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo, created_at, updated_at)
-    VALUES (1000001, 'DEL SISTEMA', 'ADMINISTRADOR', 'CMS - Administración Central', 70000001, 'admin@cms.gob.bo', 1, 'admin', 'admin123', NULL, NULL, NULL, SYSDATETIME(), SYSDATETIME());
+    VALUES (1000001, 'DEL SISTEMA', 'ADMINISTRADOR', 'CMS - Administración Central', 70000001, 'admin@cms.gob.bo', 1, 'admin', 'Cms2026!admin#', NULL, NULL, NULL, SYSDATETIME(), SYSDATETIME());
 END
 ELSE
 BEGIN
     UPDATE dbo.TEmpleados
     SET login = 'admin',
-        password_hash = 'admin123',
+        password_hash = CASE
+            WHEN password_hash IS NULL OR LTRIM(RTRIM(password_hash)) = '' OR password_hash = 'admin123'
+                THEN 'Cms2026!admin#'
+            ELSE password_hash
+        END,
         Activo = 1,
         Apellidos = 'DEL SISTEMA',
         Nombres = 'ADMINISTRADOR',
@@ -386,18 +405,18 @@ MERGE dbo.TEmpleados AS target
 USING (
     VALUES
         -- Directiva CMS
-        (1000002, 'CERVANTES ZAMBRANA',    'JUAN PABLO',     'Plaza 25 de Mayo #1 (CMS)', 70010002, 'jcervantes@cms.gob.bo', 1, 'jcervantes', 'admin123', 'Presidente del Concejo Municipal',          CAST(1 AS SMALLINT), CAST(1 AS SMALLINT)),
-        (1000003, 'SALAS COILA',           'CARMEN ROSA',    'Plaza 25 de Mayo #1 (CMS)', 70010003, 'csalas@cms.gob.bo',     1, 'csalas',     'admin123', 'Vicepresidenta del Concejo Municipal',      CAST(3 AS SMALLINT), CAST(4 AS SMALLINT)),
-        (1000004, 'AVENDAÑO NAVA MORALES', 'MARIO',          'Plaza 25 de Mayo #1 (CMS)', 70010004, 'mavendano@cms.gob.bo',  1, 'mavendano',  'admin123', 'Secretario General del Concejo Municipal',  CAST(4 AS SMALLINT), CAST(6 AS SMALLINT)),
+        (1000002, 'CERVANTES ZAMBRANA',    'JUAN PABLO',     'Plaza 25 de Mayo #1 (CMS)', 70010002, 'jcervantes@cms.gob.bo', 1, 'jcervantes', 'Cms2026!jcervantes#', 'Presidente del Concejo Municipal',          CAST(1 AS SMALLINT), CAST(1 AS SMALLINT)),
+        (1000003, 'SALAS COILA',           'CARMEN ROSA',    'Plaza 25 de Mayo #1 (CMS)', 70010003, 'csalas@cms.gob.bo',     1, 'csalas',     'Cms2026!csalas#',     'Vicepresidenta del Concejo Municipal',      CAST(3 AS SMALLINT), CAST(4 AS SMALLINT)),
+        (1000004, 'AVENDAÑO NAVA MORALES', 'MARIO',          'Plaza 25 de Mayo #1 (CMS)', 70010004, 'mavendano@cms.gob.bo',  1, 'mavendano',  'Cms2026!mavendano#',  'Secretario General del Concejo Municipal',  CAST(4 AS SMALLINT), CAST(6 AS SMALLINT)),
         -- Concejales Municipales del Pleno
-        (1000005, 'DÁVALOS VARGAS',        'DAYSI MARIEL',   'Plaza 25 de Mayo #1 (CMS)', 70010005, 'ddavalos@cms.gob.bo',   1, 'ddavalos',   'admin123', 'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(8 AS SMALLINT)),
-        (1000006, 'MORA SANDI',            'CARLOS',         'Plaza 25 de Mayo #1 (CMS)', 70010006, 'cmora@cms.gob.bo',      1, 'cmora',      'admin123', 'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(9 AS SMALLINT)),
-        (1000007, 'CAMPERO RODRIGUEZ',     'JENNY BEATRIZ',  'Plaza 25 de Mayo #1 (CMS)', 70010007, 'jcampero@cms.gob.bo',   1, 'jcampero',   'admin123', 'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(10 AS SMALLINT)),
-        (1000008, 'AILLÓN VALVERDE',       'ALEXIS IMBERT',  'Plaza 25 de Mayo #1 (CMS)', 70010008, 'aaillon@cms.gob.bo',    1, 'aaillon',    'admin123', 'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(11 AS SMALLINT)),
-        (1000009, 'MARTINEZ',              'ANGÉLICA',       'Plaza 25 de Mayo #1 (CMS)', 70010009, 'amartinez@cms.gob.bo',  1, 'amartinez',  'admin123', 'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(12 AS SMALLINT)),
-        (1000010, 'GONZALES RAMIREZ',      'ALBERTO',        'Plaza 25 de Mayo #1 (CMS)', 70010010, 'agonzales@cms.gob.bo',  1, 'agonzales',  'admin123', 'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(13 AS SMALLINT)),
-        (1000011, 'FLORES HINOJOSA',       'SIXTA',          'Plaza 25 de Mayo #1 (CMS)', 70010011, 'sflores@cms.gob.bo',    1, 'sflores',    'admin123', 'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(14 AS SMALLINT)),
-        (1000012, 'AGUILAR CONDO',         'OMAR PAUL',      'Plaza 25 de Mayo #1 (CMS)', 70010012, 'oaguilar@cms.gob.bo',   1, 'oaguilar',   'admin123', 'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(15 AS SMALLINT))
+        (1000005, 'DÁVALOS VARGAS',        'DAYSI MARIEL',   'Plaza 25 de Mayo #1 (CMS)', 70010005, 'ddavalos@cms.gob.bo',   1, 'ddavalos',   'Cms2026!ddavalos#',   'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(8 AS SMALLINT)),
+        (1000006, 'MORA SANDI',            'CARLOS',         'Plaza 25 de Mayo #1 (CMS)', 70010006, 'cmora@cms.gob.bo',      1, 'cmora',      'Cms2026!cmora#',      'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(9 AS SMALLINT)),
+        (1000007, 'CAMPERO RODRIGUEZ',     'JENNY BEATRIZ',  'Plaza 25 de Mayo #1 (CMS)', 70010007, 'jcampero@cms.gob.bo',   1, 'jcampero',   'Cms2026!jcampero#',   'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(10 AS SMALLINT)),
+        (1000008, 'AILLÓN VALVERDE',       'ALEXIS IMBERT',  'Plaza 25 de Mayo #1 (CMS)', 70010008, 'aaillon@cms.gob.bo',    1, 'aaillon',    'Cms2026!aaillon#',    'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(11 AS SMALLINT)),
+        (1000009, 'MARTINEZ',              'ANGÉLICA',       'Plaza 25 de Mayo #1 (CMS)', 70010009, 'amartinez@cms.gob.bo',  1, 'amartinez',  'Cms2026!amartinez#',  'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(12 AS SMALLINT)),
+        (1000010, 'GONZALES RAMIREZ',      'ALBERTO',        'Plaza 25 de Mayo #1 (CMS)', 70010010, 'agonzales@cms.gob.bo',  1, 'agonzales',  'Cms2026!agonzales#',  'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(13 AS SMALLINT)),
+        (1000011, 'FLORES HINOJOSA',       'SIXTA',          'Plaza 25 de Mayo #1 (CMS)', 70010011, 'sflores@cms.gob.bo',    1, 'sflores',    'Cms2026!sflores#',    'Concejala Municipal',                       CAST(2 AS SMALLINT), CAST(14 AS SMALLINT)),
+        (1000012, 'AGUILAR CONDO',         'OMAR PAUL',      'Plaza 25 de Mayo #1 (CMS)', 70010012, 'oaguilar@cms.gob.bo',   1, 'oaguilar',   'Cms2026!oaguilar#',   'Concejal Municipal',                        CAST(2 AS SMALLINT), CAST(15 AS SMALLINT))
 ) AS source (CI, Apellidos, Nombres, Direccion, Cel, Email, Activo, login, password_hash, cargo_nombre, cod_u, cod_cargo)
 ON target.CI = source.CI OR target.login = source.login
 WHEN MATCHED THEN
@@ -409,7 +428,13 @@ WHEN MATCHED THEN
         target.Email         = source.Email,
         target.Activo        = source.Activo,
         target.login         = source.login,
-        target.password_hash = source.password_hash,
+        target.password_hash = CASE
+            WHEN target.password_hash IS NULL
+              OR LTRIM(RTRIM(target.password_hash)) = ''
+              OR target.password_hash = 'admin123'
+                THEN source.password_hash
+            ELSE target.password_hash
+        END,
         target.cargo_nombre  = source.cargo_nombre,
         target.cod_u         = source.cod_u,
         target.cod_cargo     = source.cod_cargo,
@@ -508,7 +533,7 @@ SELECT
     cf.EmailAuto,
     1,
     cf.LoginAuto,
-    'admin123',
+    'Cms2026!' + cf.LoginAuto + '#',
     cf.NombreC,
     cf.CodU,
     cf.CodCargo,
@@ -517,6 +542,17 @@ SELECT
 FROM CargosFaltantes cf
 WHERE NOT EXISTS (SELECT 1 FROM dbo.TEmpleados e WHERE e.CI = cf.CIAuto)
   AND NOT EXISTS (SELECT 1 FROM dbo.TEmpleados e WHERE e.login = cf.LoginAuto);
+GO
+
+-- Actualizar contraseñas de cuentas automáticas ya existentes que aún conservan
+-- la contraseña genérica, preservando las que hayan sido cambiadas manualmente.
+UPDATE dbo.TEmpleados
+SET password_hash = 'Cms2026!' + login + '#',
+    updated_at = SYSDATETIME()
+WHERE login LIKE 'cargo[0-9][0-9][0-9]'
+  AND (password_hash IS NULL
+       OR LTRIM(RTRIM(password_hash)) = ''
+       OR password_hash = 'admin123');
 GO
 
 PRINT '🔹 Asignando rol FUNCIONARIO a los usuarios automáticos...';
@@ -579,13 +615,16 @@ GO
 -- 5. VERIFICACIÓN FINAL Y REPORTE
 -- ─────────────────────────────────────────────────────────────────────────────
 DECLARE @TotalUnidades INT, @TotalCargos INT, @TotalUbicaciones INT, @TotalEmpleados INT, @AdminUsuario VARCHAR(50);
-DECLARE @TotalUsuariosAuto INT, @CargosSinLogin INT;
+DECLARE @TotalUsuariosAuto INT, @CargosSinLogin INT, @CuentasLogin INT, @PasswordsDistintas INT, @CuentasAdmin123 INT;
 SELECT @TotalUnidades = COUNT(*) FROM dbo.TUnidad;
 SELECT @TotalCargos = COUNT(*) FROM dbo.TCargo;
 SELECT @TotalUbicaciones = COUNT(*) FROM dbo.ubicaciones_org;
 SELECT @TotalEmpleados = COUNT(*) FROM dbo.TEmpleados;
 SELECT @AdminUsuario = login FROM dbo.TEmpleados WHERE login = 'admin';
 SELECT @TotalUsuariosAuto = COUNT(*) FROM dbo.TEmpleados WHERE login LIKE 'cargo[0-9][0-9][0-9]';
+SELECT @CuentasLogin = COUNT(*) FROM dbo.TEmpleados WHERE login IS NOT NULL;
+SELECT @PasswordsDistintas = COUNT(DISTINCT password_hash) FROM dbo.TEmpleados WHERE login IS NOT NULL;
+SELECT @CuentasAdmin123 = COUNT(*) FROM dbo.TEmpleados WHERE login IS NOT NULL AND password_hash = 'admin123';
 SELECT @CargosSinLogin = COUNT(*)
 FROM dbo.TCargo c
 WHERE NOT EXISTS (
@@ -601,14 +640,17 @@ PRINT '   - Total Unidades en TUnidad:       ' + CAST(@TotalUnidades AS VARCHAR(
 PRINT '   - Total Ubicaciones Org:           ' + CAST(@TotalUbicaciones AS VARCHAR(10));
 PRINT '   - Total Cargos en TCargo:          ' + CAST(@TotalCargos AS VARCHAR(10));
 PRINT '   - Total Empleados / Autoridades:   ' + CAST(@TotalEmpleados AS VARCHAR(10));
-PRINT '   - Usuarios automáticos generados:  ' + CAST(@TotalUsuariosAuto AS VARCHAR(10)) + ' (login cargoNNN / admin123)';
+PRINT '   - Usuarios automáticos generados:  ' + CAST(@TotalUsuariosAuto AS VARCHAR(10)) + ' (login cargoNNN / Cms2026!cargoNNN#)';
 PRINT '   - Cargos sin usuario logueable:    ' + CAST(@CargosSinLogin AS VARCHAR(10));
-PRINT '   - Usuario Administrador Habilitado: ' + ISNULL(@AdminUsuario, 'NO ENCONTRADO') + ' (Clave: admin123)';
+PRINT '   - Cuentas con login:               ' + CAST(@CuentasLogin AS VARCHAR(10));
+PRINT '   - Contraseñas distintas:           ' + CAST(@PasswordsDistintas AS VARCHAR(10));
+PRINT '   - Cuentas con contraseña admin123: ' + CAST(@CuentasAdmin123 AS VARCHAR(10));
+PRINT '   - Usuario Administrador Habilitado: ' + ISNULL(@AdminUsuario, 'NO ENCONTRADO') + ' (Clave: Cms2026!admin#)';
 PRINT '   - Autoridades Habilitadas:';
-PRINT '       * Presidente:     Juan Pablo Cervantes Zambrana (login: jcervantes / admin123)';
-PRINT '       * Vicepresidenta: Carmen Rosa Salas Coila       (login: csalas / admin123)';
-PRINT '       * Secretario:     Mario Avendaño Nava Morales   (login: mavendano / admin123)';
-PRINT '       * Concejales:     ddavalos, cmora, jcampero, aaillon, amartinez, agonzales, sflores, oaguilar (Clave: admin123)';
+PRINT '       * Presidente:     Juan Pablo Cervantes Zambrana (login: jcervantes / Cms2026!jcervantes#)';
+PRINT '       * Vicepresidenta: Carmen Rosa Salas Coila       (login: csalas / Cms2026!csalas#)';
+PRINT '       * Secretario:     Mario Avendaño Nava Morales   (login: mavendano / Cms2026!mavendano#)';
+PRINT '       * Concejales:     ddavalos, cmora, jcampero, aaillon, amartinez, agonzales, sflores, oaguilar (Clave: Cms2026!<login>#)';
 PRINT '=============================================================================';
 GO
 

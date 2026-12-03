@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { passwordPara } from './helpers/credenciales';
 
 const API_URL = 'http://localhost:5000/api';
 
@@ -11,7 +12,7 @@ async function ingresarComoAdminTramites(page) {
   await expect(page.locator('h1')).toContainText('Acceso Institucional');
 
   await page.fill('#username', 'admin');
-  await page.fill('#password', 'admin123');
+  await page.fill('#password', passwordPara('admin'));
   await page.click('button[type="submit"]');
   await page.waitForURL('**/');
 
@@ -68,7 +69,7 @@ test.describe('Hub de Trámites - Pestañas retiradas (Sprint 4 / Sprint 5)', ()
 
     // 2.2 Obtener token de un funcionario para verificar los endpoints conservados
     const login = await request.post(`${API_URL}/auth/login`, {
-      data: { login: 'jcervantes', password: 'admin123' }
+      data: { login: 'jcervantes', password: passwordPara('jcervantes') }
     });
     expect(login.ok()).toBeTruthy();
     const token = (await login.json()).data.token;

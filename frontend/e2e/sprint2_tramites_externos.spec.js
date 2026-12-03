@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { passwordPara } from './helpers/credenciales';
 
 test.describe('Sprint 2 E2E - Core del Proceso y Trámites Externos (DB_TRAMITES_EXTERNOS)', () => {
 
@@ -12,7 +13,7 @@ test.describe('Sprint 2 E2E - Core del Proceso y Trámites Externos (DB_TRAMITES
     await page.goto('/login');
     await expect(page.locator('#username')).toBeVisible();
     await page.fill('#username', username);
-    await page.fill('#password', 'admin123');
+    await page.fill('#password', passwordPara(username));
     await page.click('button[type="submit"]');
     await page.waitForURL('**/');
   };

@@ -174,13 +174,17 @@ docker exec -it gestion_documental_mssql /opt/mssql-tools18/bin/sqlcmd -S localh
 
 ## 🔑 Credenciales por Defecto del Sistema
 
+Las cuentas sembradas usan una **contraseña única por login** con el patrón `Cms2026!<login>#`.
+
 El comando `dotnet run -- db:seed` crea las siguientes cuentas de prueba:
 
 | Usuario | Contraseña | Roles Asignados | Unidad Asignada |
 |---|---|---|---|
-| `admin` | `admin123` | `ADMIN_SISTEMA`, `ADMIN_TRAMITES` | Unidad de Tecnologías y Sistemas (UTIC) |
-| `mfernandez` | `admin123` | `VENTANILLA_UNICA` | Ventanilla Única de Correspondencia (VU) |
-| `cmamani` | `admin123` | `FUNCIONARIO` | Unidad de Tecnologías y Sistemas (UTIC) |
+| `admin` | `Cms2026!admin#` | `ADMIN_SISTEMA`, `ADMIN_TRAMITES` | Unidad de Tecnologías y Sistemas (UTIC) |
+| `mfernandez` | `Cms2026!mfernandez#` | `VENTANILLA_UNICA` | Ventanilla Única de Correspondencia (VU) |
+| `cmamani` | `Cms2026!cmamani#` | `FUNCIONARIO` | Unidad de Tecnologías y Sistemas (UTIC) |
+
+El comando `npm run db:seed:institucional` crea las autoridades y una cuenta por cargo (`cargoNNN`), también con el patrón `Cms2026!<login>#` (por ejemplo `jcervantes` → `Cms2026!jcervantes#`, `cargo023` → `Cms2026!cargo023#`). Las contraseñas ya personalizadas se preservan al reejecutar el seed.
 
 ---
 
