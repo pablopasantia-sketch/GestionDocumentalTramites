@@ -6,7 +6,7 @@ import { passwordPara } from './helpers/credenciales';
 // E2E — Circuito externo distribuido del Concejo Municipal de Sucre
 //
 // Recorre la cadena completa con usuarios reales:
-//   cargo054 -> jcervantes -> cargo032 -> cargo023 -> ddavalos
+//   cargo054 -> jcervantes -> cargo023 -> cargo032 -> oaguilar
 //   -> jcervantes (1.ª firma) -> mavendano (2.ª firma y despacho final)
 //
 // Además valida la custodia estricta y que el backend rechace transiciones
@@ -277,7 +277,7 @@ test.describe('Circuito externo distribuido CMS', () => {
     expect(body.message).toMatch(/custodia|pendiente de recepción|no tiene custodia/i);
   });
 
-  test('3. Presidencia recepciona y deriva a la Comisión COPPOT con plazo de 5 días', async ({ page }) => {
+  test('3. Presidencia recepciona y remite a la Secretaría Jurídica', async ({ page }) => {
     test.setTimeout(90000);
     await irAEscritorio(page, 'jcervantes');
     await recepcionar(page, 'Recepcionado por Presidencia para análisis político.');
@@ -300,9 +300,9 @@ test.describe('Circuito externo distribuido CMS', () => {
     await expect(modalDetalle).toBeHidden();
 
     await derivar(page, {
-      destino: '8',
-      plazo: 5,
-      proveido: 'Se remite a la Comisión C.O.P.P.O.T. para su tratamiento técnico.',
+      destino: 'unidad-12',
+      destinoFijo: true,
+      proveido: 'Se remite a la Secretaría Jurídica (AGP) para revisión previa a la comisión.',
     });
 
     // Al derivar, el expediente sale de la bandeja de Presidencia.
@@ -318,24 +318,63 @@ test.describe('Circuito externo distribuido CMS', () => {
       .filter({ has: page.getByTestId('panel-etapa-actual') });
     await expect(modalDespachado).toBeVisible();
     await expect(modalDespachado).not.toContainText('Informe pendiente');
-    await expect(modalDespachado).toContainText('a la espera de su recepción e informe');
+    await expect(modalDespachado).toContainText('Secretaría Jurídica');
     await modalDespachado.getByRole('button', { name: 'Cerrar' }).click();
     await expect(modalDespachado).toBeHidden();
   });
 
-  test('4. COPPOT recepciona con plazo activo, emite informe y remite directo a AGP', async ({ page }) => {
-    test.setTimeout(120000);
-    const token = await irAEscritorio(page, 'cargo032');
-    await recepcionar(page, 'Recepcionado por la Presidencia de la Comisión C.O.P.P.O.T.');
+  test('4. Secretaría Jurídica recepciona y remite a COPPOT con plazo de 5 días', async ({ page }) => {
+    test.setTimeout(90000);
+    const token = await irAEscritorio(page, 'cargo023');
+    await recepcionar(page, 'Recepcionado por la Secretaría Jurídica (AGP).');
 
-    // El plazo elegido en Presidencia (5 días hábiles) arranca al recepcionar
-    // en comisión, no al derivar ni al concluir el informe.
     const detalleRecepcion = await page.request.get(`${API_BASE}/tramites/${tramiteId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(detalleRecepcion.ok()).toBeTruthy();
     const cuerpoRecepcion = await detalleRecepcion.json();
     expect(cuerpoRecepcion.data.paso_actual).toBe(3);
+    expect(cuerpoRecepcion.data.ubicacion_actual_id).toBe(12);
+
+    const rowRevision = await esperarFila(page);
+    await expect(rowRevision.getByTestId('btn-atender-comision')).toHaveCount(0);
+    await expect(rowRevision.getByTestId('btn-derivar')).toBeVisible({ timeout: 15000 });
+
+    await derivar(page, {
+      destino: '8',
+      plazo: 5,
+      proveido: 'Se remite a la Comisión C.O.P.P.O.T. para su tratamiento técnico.',
+    });
+
+    await expect(fila(page)).toHaveCount(0, { timeout: 15000 });
+
+    // La comisión recibe el plazo guardado, pero el reloj aún no inicia.
+    const detalleDerivado = await page.request.get(`${API_BASE}/tramites/${tramiteId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(detalleDerivado.ok()).toBeTruthy();
+    const cuerpoDerivado = await detalleDerivado.json();
+    expect(cuerpoDerivado.data.paso_actual).toBe(4);
+    expect(cuerpoDerivado.data.ubicacion_actual_id).toBe(8);
+    expect(cuerpoDerivado.data.estado).toBe('POR_RECIBIR');
+    expect(cuerpoDerivado.data.dias_plazo_informe).toBe(5);
+    expect(cuerpoDerivado.data.fecha_inicio_informe).toBeUndefined();
+    expect(cuerpoDerivado.data.fecha_limite_respuesta).toBeUndefined();
+  });
+
+  test('5. COPPOT recepciona con plazo activo, emite informe y remite al Pleno', async ({ page }) => {
+    test.setTimeout(120000);
+    const token = await irAEscritorio(page, 'cargo032');
+    await recepcionar(page, 'Recepcionado por la Presidencia de la Comisión C.O.P.P.O.T.');
+
+    // El plazo elegido por la Secretaría Jurídica (5 días hábiles) arranca al
+    // recepcionar en comisión, no al derivar ni al concluir el informe.
+    const detalleRecepcion = await page.request.get(`${API_BASE}/tramites/${tramiteId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(detalleRecepcion.ok()).toBeTruthy();
+    const cuerpoRecepcion = await detalleRecepcion.json();
+    expect(cuerpoRecepcion.data.paso_actual).toBe(4);
     expect(cuerpoRecepcion.data.dias_plazo_informe).toBe(5);
     expect(cuerpoRecepcion.data.fecha_inicio_informe).toBeTruthy();
     expect(cuerpoRecepcion.data.fecha_limite_respuesta).toBeTruthy();
@@ -359,8 +398,8 @@ test.describe('Circuito externo distribuido CMS', () => {
     const intentoApi = await page.request.post(`${API_BASE}/tramites/${tramiteId}/derivar`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        cod_u_destino: 12,
-        proveido: 'Intento de remisión a AGP sin informe de comisión concluido.',
+        cod_u_destino: 2,
+        proveido: 'Intento de remisión al Pleno sin informe de comisión concluido.',
         instrumentos_generados: 'MINUTA',
         dias_plazo: 10,
       },
@@ -378,40 +417,29 @@ test.describe('Circuito externo distribuido CMS', () => {
     await expect(rowInforme.getByTestId('btn-derivar')).toBeVisible({ timeout: 15000 });
     await expect(rowInforme.getByTestId('btn-atender-comision')).toHaveCount(0);
 
-    // La comisión deriva de forma rígida a AGP: no vuelve a pedir plazo,
+    // La comisión deriva de forma rígida al Pleno: no vuelve a pedir plazo,
     // instrumentos ni PDF, y no puede quedarse en la misma unidad.
     await derivar(page, {
-      destino: 'unidad-12',
+      destino: 'unidad-2',
       destinoFijo: true,
-      proveido: 'Se remite directamente a Asesoría General del Pleno con el informe y los instrumentos de la comisión.',
+      proveido: 'Se remite al Pleno del Concejo con el informe y los instrumentos de la comisión.',
     });
 
-    // El expediente ya no queda en la comisión: pasa a AGP (paso 4, unidad 12).
+    // El expediente ya no queda en la comisión: pasa al Pleno (paso 5, unidad 2).
     await expect(fila(page)).toHaveCount(0, { timeout: 15000 });
-    const detalleAgp = await page.request.get(`${API_BASE}/tramites/${tramiteId}`, {
+    const detallePleno = await page.request.get(`${API_BASE}/tramites/${tramiteId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    expect(detalleAgp.ok()).toBeTruthy();
-    const cuerpoAgp = await detalleAgp.json();
-    expect(cuerpoAgp.data.paso_actual).toBe(4);
-    expect(cuerpoAgp.data.ubicacion_actual_id).toBe(12);
-    expect(cuerpoAgp.data.estado).toBe('POR_RECIBIR');
-  });
-
-  test('5. Asesoría General del Pleno recepciona y remite al Pleno del Concejo', async ({ page }) => {
-    test.setTimeout(90000);
-    await irAEscritorio(page, 'cargo023');
-    await recepcionar(page, 'Recepcionado por Asesoría General del Pleno.');
-
-    await derivar(page, {
-      destino: 'unidad-2',
-      proveido: 'Se remite al Pleno del Concejo Municipal para su tratamiento y votación.',
-    });
+    expect(detallePleno.ok()).toBeTruthy();
+    const cuerpoPleno = await detallePleno.json();
+    expect(cuerpoPleno.data.paso_actual).toBe(5);
+    expect(cuerpoPleno.data.ubicacion_actual_id).toBe(2);
+    expect(cuerpoPleno.data.estado).toBe('POR_RECIBIR');
   });
 
   test('6. El Pleno recepciona y registra la aprobación en Sesión', async ({ page }) => {
     test.setTimeout(90000);
-    await irAEscritorio(page, 'ddavalos');
+    await irAEscritorio(page, 'oaguilar');
     await recepcionar(page, 'Recepcionado en el Pleno del Concejo Municipal.');
 
     const row = await esperarFila(page);

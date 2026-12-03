@@ -223,7 +223,7 @@ export default function ModalAtender({ open, mode, tramite, user, onClose, onSuc
           proveido: proveido.trim(),
         });
 
-        mensaje = `Atención e informe de comisión concluidos para ${tramite.numero_correlativo}. El expediente está listo para remitirse a Asesoría General del Pleno.`;
+        mensaje = `Atención e informe de comisión concluidos para ${tramite.numero_correlativo}. El expediente está listo para remitirse al Pleno del Concejo.`;
       } else if (mode === 'pleno') {
         await tramitesService.registrarAprobacionPleno(tramite.id, {
           sesion_pleno_nro: sesionNro.trim(),
@@ -347,7 +347,7 @@ export default function ModalAtender({ open, mode, tramite, user, onClose, onSuc
                   <div>
                     {diasPlazoInforme
                       ? `${diasPlazoInforme} días hábiles`
-                      : 'Plazo fijado por Presidencia'}
+                      : 'Plazo fijado por la Secretaría Jurídica (AGP)'}
                     {tramite.fecha_limite_respuesta && ` · vence el ${formatearFecha(tramite.fecha_limite_respuesta)}`}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '4px' }}>

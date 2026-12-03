@@ -42,10 +42,12 @@ const extraerMensajeError = (err) => (
 
 const construirActividad = (paso, destino) => {
   if (paso === 2) {
-    return `Derivación a comisión (${destino?.label?.split('—')[0]?.trim() || 'comisión'})`;
+    return 'Remisión a la Secretaría Jurídica (AGP) para revisión previa';
   }
-  if (paso === 3) return 'Remisión del informe de comisión a Asesoría General del Pleno';
-  if (paso === 4) return 'Remisión del expediente al Pleno del Concejo';
+  if (paso === 3) {
+    return `Remisión a comisión (${destino?.label?.split('—')[0]?.trim() || 'comisión'}) con plazo reglamentario`;
+  }
+  if (paso === 4) return 'Remisión del informe de comisión al Pleno del Concejo';
   return 'Remisión a Secretaría General para firma y despacho';
 };
 
@@ -65,8 +67,8 @@ export default function ModalDerivar({ open, tramite, user, onClose, onSuccess }
 
   const paso = tramite ? obtenerPaso(tramite) : 1;
   const destino = destinos.find((d) => d.valor === destinoValor) || destinos[0] || null;
-  // El plazo solo lo elige Presidencia al derivar a la comisión.
-  const requierePlazo = paso === 2;
+  // El plazo solo lo elige la Secretaría Jurídica al derivar a la comisión.
+  const requierePlazo = paso === 3;
   const destinoFijo = destinos.length === 1;
 
   useEffect(() => {
@@ -112,9 +114,9 @@ export default function ModalDerivar({ open, tramite, user, onClose, onSuccess }
         proveido: proveido.trim(),
         instruccion: instruccion.trim() || null,
         prioridad,
-        // En comisión el plazo ya fue fijado por Presidencia y la fecha límite
-        // se calcula al recepcionar. Los instrumentos y el PDF se registran en
-        // el modal Atender / Informe.
+        // En comisión el plazo ya fue fijado por la Secretaría Jurídica y la
+        // fecha límite se calcula al recepcionar. Los instrumentos y el PDF se
+        // registran en el modal Atender / Informe.
         dias_plazo: requierePlazo ? Number(diasPlazo) : null,
         instrumentos_generados: null,
         instrumento_generado: null,
@@ -178,9 +180,16 @@ export default function ModalDerivar({ open, tramite, user, onClose, onSuccess }
             </div>
 
             {paso === 3 && (
+              <div style={{ marginBottom: '1rem', padding: '10px 12px', borderRadius: '6px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1E3A8A', fontSize: '0.78rem', lineHeight: 1.45 }}>
+                Como <strong>Secretario Jurídico</strong> debe seleccionar la comisión de destino y el plazo reglamentario.
+                El reloj de la comisión se iniciará cuando confirme la recepción del expediente.
+              </div>
+            )}
+
+            {paso === 4 && (
               <div style={{ marginBottom: '1rem', padding: '10px 12px', borderRadius: '6px', backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', fontSize: '0.78rem', lineHeight: 1.45 }}>
                 El informe, los instrumentos generados y el PDF ya fueron registrados en <strong>Atender / Informe</strong>.
-                La comisión solo puede remitir el expediente a <strong>Asesoría General del Pleno</strong>.
+                La comisión solo puede remitir el expediente al <strong>Pleno del Concejo</strong>.
               </div>
             )}
 

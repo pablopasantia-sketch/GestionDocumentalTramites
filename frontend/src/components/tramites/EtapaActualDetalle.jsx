@@ -109,9 +109,10 @@ export default function EtapaActualDetalle({
   // Tras RF-10.2 el último movimiento de un trámite reabierto es la habilitación.
   const reactivado = ultimoMovimiento?.tipo_movimiento === 'HABILITACION';
   const informeConcluido = Boolean(tramite.fecha_fin_informe);
-  const vencido = paso === 3 && !informeConcluido && plazoVencido(tramite.fecha_limite_respuesta);
+  const vencido = paso === 4 && !informeConcluido && plazoVencido(tramite.fecha_limite_respuesta);
   // Solo la comisión destinataria recibe instrucciones operativas sobre el informe.
-  // Quien derivó el expediente (Presidencia) u otras unidades ven solo el estado.
+  // Quien derivó el expediente (Presidencia o Secretaría Jurídica) u otras unidades
+  // ven solo el estado.
   const esComisionDestinataria = !enBandejaEnviados
     && tieneCustodia(tramite)
     && esComision(obtenerCodUnidadActual(tramite));
@@ -129,21 +130,35 @@ export default function EtapaActualDetalle({
         return (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
             <Dato etiqueta="DESTINO ACTUAL" valor={tramite.destinatario_unidad || 'Presidencia del Concejo'} />
-            <Dato etiqueta="PROVEÍDO / INSTRUCCIÓN" valor={tramite.instruccion || ultimoMovimiento?.proveido || 'Pendiente de derivación a comisión'} />
+            <Dato etiqueta="PROVEÍDO / INSTRUCCIÓN" valor={tramite.instruccion || ultimoMovimiento?.proveido || 'Pendiente de remisión a la Secretaría Jurídica'} />
           </div>
         );
 
       case 3:
         return (
           <div>
+            <Aviso tono="ambar" icono={Info}>
+              El expediente se encuentra en <strong>Secretaría Jurídica (AGP)</strong> para revisión previa y remisión a la comisión con plazo reglamentario.
+            </Aviso>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+              <Dato etiqueta="REVISIÓN JURÍDICA" valor="Pendiente de remisión a comisión" color="#B45309" />
+              <Dato etiqueta="INFORME DE COMISIÓN" valor={informeConcluido ? 'Concluido' : 'Pendiente'} color={informeConcluido ? '#15803D' : '#B45309'} />
+              <Dato etiqueta="DOCUMENTOS ADJUNTOS" valor={`${adjuntos.length} archivo(s)`} />
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div>
             {informeConcluido ? (
               esComisionDestinataria ? (
                 <Aviso tono="verde" icono={CheckCircle2}>
-                  <strong>Informe de comisión concluido.</strong> La comisión ya cumplió su tarea y el expediente está habilitado para remitirse a Asesoría General del Pleno.
+                  <strong>Informe de comisión concluido.</strong> La comisión ya cumplió su tarea y el expediente está habilitado para remitirse al Pleno del Concejo.
                 </Aviso>
               ) : (
                 <Aviso tono="azul" icono={Info}>
-                  El informe de comisión está concluido. El expediente continúa su trámite hacia Asesoría General del Pleno.
+                  El informe de comisión está concluido. El expediente continúa su trámite hacia el Pleno del Concejo.
                 </Aviso>
               )
             ) : vencido ? (
@@ -187,19 +202,6 @@ export default function EtapaActualDetalle({
                 color={informeConcluido ? '#15803D' : vencido ? '#B91C1C' : '#1B365D'}
               />
               <Dato etiqueta="DOCUMENTOS DEL INFORME" valor={`${adjuntos.length} adjunto(s)`} />
-            </div>
-          </div>
-        );
-
-      case 4:
-        return (
-          <div>
-            <Aviso tono="ambar" icono={Info}>
-              El expediente se encuentra en <strong>Asesoría General del Pleno</strong> para revisión técnica y remisión al Pleno del Concejo.
-            </Aviso>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-              <Dato etiqueta="INFORME DE COMISIÓN" valor={informeConcluido ? 'Concluido' : 'Pendiente'} color={informeConcluido ? '#15803D' : '#B45309'} />
-              <Dato etiqueta="DOCUMENTOS ADJUNTOS" valor={`${adjuntos.length} archivo(s)`} />
             </div>
           </div>
         );

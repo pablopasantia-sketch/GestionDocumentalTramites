@@ -29,16 +29,16 @@ export const COMISIONES_CMS = [
 export const CARGOS_CIRCUITO = {
   PRESIDENTE_CONCEJO: 1,
   SECRETARIO_GENERAL: 6,
-  ASESOR_GENERAL_PLENO: 23,
+  SECRETARIO_JURIDICO: 23,
   PRESIDENTES_COMISION: [24, 29, 32, 37, 45, 48],
   ASESORES_COMISION: [25, 26, 27, 28, 30, 31, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 46, 47, 49, 50],
 };
 
 export const PASOS_CIRCUITO = {
   1: { titulo: 'Ventanilla Única', descripcion: 'Recepción y registro de la Hoja de Ruta externa.' },
-  2: { titulo: 'Presidencia del Concejo', descripcion: 'Análisis político y derivación a comisión.' },
-  3: { titulo: 'Comisión', descripcion: 'Tratamiento técnico, informe y determinación de la comisión.' },
-  4: { titulo: 'Asesoría General del Pleno', descripcion: 'Revisión técnica y remisión al Pleno.' },
+  2: { titulo: 'Presidencia del Concejo', descripcion: 'Análisis político y remisión a la Secretaría Jurídica.' },
+  3: { titulo: 'Secretaría Jurídica (AGP)', descripcion: 'Revisión jurídica previa y remisión a la comisión con plazo reglamentario.' },
+  4: { titulo: 'Comisión', descripcion: 'Tratamiento técnico, informe y remisión al Pleno.' },
   5: { titulo: 'Pleno del Concejo', descripcion: 'Tratamiento y votación en Sesión del Pleno.' },
   6: { titulo: 'Presidencia (1.ª firma)', descripcion: 'Firma reglamentaria de Presidencia.' },
   7: { titulo: 'Secretaría General (2.ª firma)', descripcion: 'Firma de Secretaría y Despacho Final.' },
@@ -88,8 +88,8 @@ export const obtenerPaso = (tramite) => {
   if (codU === UNIDADES_CIRCUITO.SECRETARIA_GENERAL) return 7;
   if (codU === UNIDADES_CIRCUITO.PRESIDENCIA && tramite?.sesion_pleno_nro) return 6;
   if (codU === UNIDADES_CIRCUITO.PLENO) return 5;
-  if (codU === UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO) return 4;
-  if (esComision(codU)) return 3;
+  if (codU === UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO) return 3;
+  if (esComision(codU)) return 4;
   if (codU === UNIDADES_CIRCUITO.PRESIDENCIA) return 2;
   return 1;
 };
@@ -151,11 +151,12 @@ export const puedeDerivar = (tramite, user) => {
     return codU === UNIDADES_CIRCUITO.PRESIDENCIA && (cargo === 0 || cargo === CARGOS_CIRCUITO.PRESIDENTE_CONCEJO);
   }
   if (paso === 3) {
-    // La comisión solo puede derivar cuando concluyó la elaboración del informe.
-    return esComision(codU) && Boolean(tramite?.fecha_fin_informe);
+    return codU === UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO
+      && (cargo === 0 || cargo === CARGOS_CIRCUITO.SECRETARIO_JURIDICO);
   }
   if (paso === 4) {
-    return codU === UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO && (cargo === 0 || cargo === CARGOS_CIRCUITO.ASESOR_GENERAL_PLENO);
+    // La comisión solo puede derivar cuando concluyó la elaboración del informe.
+    return esComision(codU) && Boolean(tramite?.fecha_fin_informe);
   }
   if (paso === 6) {
     return codU === UNIDADES_CIRCUITO.PRESIDENCIA
@@ -168,7 +169,7 @@ export const puedeDerivar = (tramite, user) => {
 export const puedeAtenderComision = (tramite) => {
   if (!tieneCustodia(tramite) || esConcluido(tramite)) return false;
   if (String(tramite?.estado).toUpperCase() === 'POR_RECIBIR') return false;
-  return obtenerPaso(tramite) === 3
+  return obtenerPaso(tramite) === 4
     && esComision(obtenerCodUnidadActual(tramite))
     && !tramite?.fecha_fin_informe;
 };
@@ -196,9 +197,21 @@ export const obtenerModoAtencion = (tramite, user) => {
 
 export const obtenerDestinosDerivacion = (tramite, user) => {
   const paso = obtenerPaso(tramite);
-  const codU = obtenerCodUnidadActual(tramite);
 
   if (paso === 2) {
+    // Presidencia remite el expediente a revisión jurídica (unidad 12).
+    // El destino es fijo y no admite subasignaciones.
+    return [{
+      valor: `unidad-${UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO}`,
+      codU: UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO,
+      label: 'Secretaría Jurídica / Asesoría General del Pleno',
+      permiteFuncionario: false,
+      destinoFijo: true,
+    }];
+  }
+
+  if (paso === 3) {
+    // La Secretaría Jurídica elige la comisión de destino y el plazo reglamentario.
     return COMISIONES_CMS.map((comision) => ({
       valor: String(comision.codU),
       codU: comision.codU,
@@ -207,24 +220,14 @@ export const obtenerDestinosDerivacion = (tramite, user) => {
     }));
   }
 
-  if (paso === 3) {
-    // La comisión solo puede remitir el expediente a la Asesoría General del
-    // Pleno (unidad 12). El destino es fijo y no admite subasignaciones.
-    return [{
-      valor: `unidad-${UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO}`,
-      codU: UNIDADES_CIRCUITO.ASESORIA_GENERAL_PLENO,
-      label: 'Asesoría General del Pleno (AGP)',
-      permiteFuncionario: false,
-      destinoFijo: true,
-    }];
-  }
-
   if (paso === 4) {
+    // La comisión solo puede remitir el expediente al Pleno del Concejo (unidad 2).
     return [{
       valor: `unidad-${UNIDADES_CIRCUITO.PLENO}`,
       codU: UNIDADES_CIRCUITO.PLENO,
       label: 'Pleno del Concejo Municipal',
       permiteFuncionario: false,
+      destinoFijo: true,
     }];
   }
 

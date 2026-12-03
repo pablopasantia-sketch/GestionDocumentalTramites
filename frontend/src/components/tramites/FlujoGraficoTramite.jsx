@@ -29,6 +29,16 @@ export default function FlujoGraficoTramite({ tramite }) {
     if (estado === 'CONCLUIDO') return 5; // Todas concluidas
     if (estado === 'ANULADO') return -1;  // Anulado
 
+    // Mapear el paso real del circuito (8 pasos) a las 6 etapas del gráfico.
+    const paso = Number(tramite?.paso_actual ?? tramite?.pasoActual);
+    if (Number.isFinite(paso) && paso >= 1 && paso <= 8) {
+      if (paso <= 2) return paso - 1;
+      if (paso <= 4) return 2;
+      if (paso === 5) return 3;
+      if (paso <= 7) return 4;
+      return 5;
+    }
+
     // Revisar actividades en el historial
     const ultimosMovs = [...historial].sort((a, b) => b.orden - a.orden);
     const ultimo = ultimosMovs[0];
@@ -74,8 +84,8 @@ export default function FlujoGraficoTramite({ tramite }) {
     },
     {
       id: 2,
-      nombre: 'Comisión y Asesoría',
-      subtitulo: 'Informe Técnico-Legal (SLA 5-15d)',
+      nombre: 'Secretaría Jurídica y Comisión',
+      subtitulo: 'Revisión Legal e Informe Técnico (SLA 5-15d)',
       icon: Users
     },
     {
